@@ -1,0 +1,109 @@
+# M0 架构与数据流
+
+本文档说明 M0 最小闭环的包依赖、数据模型、确定性策略与扩展边界。
+
+## 1. 包依赖
+
+```text
+rng        （零内部依赖）
+detmath    （零内部依赖）
+chain      （仅 core）
+kernel     -> rng, detmath, chain
+diag       -> chain, detmath
+experiment -> chain, detmath, diag, kernel, rng
+```
+
+设计原则：
+
+- 零外部依赖，仅使用 MoonBit core。
+- 依赖方向单向，无循环依赖。
+- `kernel` 不依赖 `diag` / `experiment`；`diag` 只依赖只读链数据与确定性数学。
+- 根包只保留模块元数据与测试入口，避免与子包冲突。
+
+## 2. 数据模型与布局
+
+`Chains` 存储三维数组 `n_chains × n_steps × n_params`，按链优先、再按步、最后按参数扁平化：
+
+```text
+offset(chain, step, param) = (chain * n_steps + step) * n_params + param
+```
+
+元数据 `ChainMetadata` 包含：
+
+- `seed : UInt64`
+- `model_name : String`
+- `kernel_name : String`
+
+`Chains::to_bytes` 的规范二进制布局（全部小端）：
+
+```text
+magic "MCMC"            4 bytes
+format version          1 byte (0x01)
+n_chains, n_steps, n_params   u32 each
+seed                    u64
+model_name              u32 char count + UTF-32LE code points
+kernel_name             u32 char count + UTF-32LE code points
+payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
+```
+
+`Chains::bitwise_equal` 比较维度、元数据以及每个 double 的原始 64 位表示，因此 `-0.0` 与 `+0.0`、不同 NaN payload 均视为不同。`Chains::hash` 对规范序列化字节计算 FNV-1a 64 位指纹。
+
+## 3. 确定性数值与随机策略
+
+### 3.1 RNG（`rng`）
+
+- 状态：4 个 `UInt64` 的 xoshiro256**。
+- 种子扩展：SplitMix64（参考常量 `0x9E3779B97F4A7C15` 及混合乘数）。
+- 全零状态被替换为固定非零状态，保持公共构造总函数化。
+- `uniform_open01` 使用高 53 位生成 `[0, 1)` double。
+- `next_below` 使用拒绝采样消除模偏差。
+- 每条链的种子在 `kernel` 中通过额外 `splitmix64(seed + γ·(chain_index+1))` 派生，避免相邻链初始状态共享混合输出。
+
+### 3.2 数学（`detmath`）
+
+- `det_exp`：范围约减到 `[-ln2/2, ln2/2]` 后使用 14 项 Taylor 多项式与 2 的幂缩放。
+- `det_log`：IEEE-754 位分解提取指数/尾数，归约到 `[sqrt(2)/2, sqrt(2)]` 后用 `atanh` 奇级数。
+- `det_sqrt`：位级初值 + 6 次 Newton 迭代。
+- `ApproxError` 记录绝对/相对工程误差界。
+- `Interval` 提供闭区间外扩算术；`exp`/`log`/`sqrt` 用工程误差界外扩，除零与定义域错误返回 `IntervalError`。
+
+## 4. MCMC 内核
+
+### 4.1 Metropolis-Hastings
+
+- 策略 trait：`ProposalStrategy::propose(Self, FixedArray[Double], Rng) -> FixedArray[Double]`。
+- 当前仅覆盖对称提议（`q(x'|x) = q(x|x')`），接受率使用 `log_alpha = log_target(x') - log_target(x)`；`log_alpha < 0` 时通过 `u < det_exp(log_alpha)` 判定，从而不调用平台 `exp`。
+- 参考实现：`RandomWalkProposal` 在 `[-scale, +scale]^dim` 上做独立均匀增量。
+- 目标对数密度允许 `-infinity`（零密度），拒绝 NaN 与 `+infinity`。
+
+### 4.2 Gibbs
+
+- 策略 trait：`GibbsSampler::sweep(Self, FixedArray[Double], Rng) -> Unit`。
+- `run_gibbs_observed` 允许 `observe : state -> observation` 映射，把完整采样状态压缩为诊断参数（如 Ising 的磁化强度与能量）。
+- 2D Ising 实现：`IsingGibbs` 采用棋盘格（sublattice parity）逐点更新，周期边界，条件概率 `p(+1) = 1 / (1 + det_exp(-2βh))`。
+- 观测：每格点磁化强度与每格点能量；以 2 参数链输出。
+
+## 5. 诊断（`diag`）
+
+- **Split R-hat**：每条链对半切分为 `2·n_chains` 条长度 `floor(n_steps/2)` 的子链，计算链间方差 `B`、链内方差 `W`、`var_hat = ((n-1)/n)W + B/n`，`R-hat = det_sqrt(var_hat / W)`。
+- **ESS**：按链均值中心化，计算各链 lag 自协方差并除以该链 lag-0 方差，按链平均；使用 Geyer initial positive sequence 成对求和（`rho_2t + rho_2t+1`），`tau = -1 + 2·sum(pairs)`，`ESS = n_chains·n_steps / max(tau, 1)`。
+- **MCSE**：`det_sqrt(var_hat / ESS)`。
+- **状态**：`DiagnosticStatus` 枚举表示单个参数与整体可信状态，严重度从低到高为 `Trusted < LowEss < HighRhat < DegenerateVariance < NonFinite < InsufficientSamples`。
+- 默认阈值：`R-hat ≤ 1.01` 且 `ESS ≥ 400`；这些是启发式点估计阈值，不是证书。
+
+## 6. 端到端实验（`experiment`）
+
+| 实验 | 采样器 | 目标 | 参数 |
+| --- | --- | --- | --- |
+| 2D Gaussian MH | `RandomWalkProposal(2, 1.1)` | 均值 `(0.5, -1.0)`、单位方差各向同性高斯 | 坐标 `x0, x1` |
+| 2D Ising Gibbs | `IsingGibbs(6, 0.3)` | `6×6` 周期边界 Ising，`H = -Σ s_i s_j`，`β = 0.3` | 每格点磁化强度、每格点能量 |
+
+`ExperimentResult` 同时保存链、诊断报告、链哈希与诊断哈希，便于跨后端比较与序列化验证。
+
+## 7. M1+ 扩展路线（规划，未实现）
+
+- 形式化验证边界：为确定性数学内核与区间外扩提供独立证明工件或机器检查证书。
+- 诊断增强：rank-normalized split-R-hat、Pareto-smoothed IS、与 Stan/ArviZ 的对照测试与覆盖保证研究。
+- 采样器扩展：非对称/自适应 MH、HMC/NUTS、并行回火、离散模型与分层模型。
+- 平台与工具链：Linux/macOS native 的 bit-exact 验证矩阵、更多 MoonBit 版本兼容测试。
+- Wasm / Agent 沙箱：资源限制、能力策略与可审计执行日志。

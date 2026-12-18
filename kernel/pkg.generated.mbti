@@ -1,0 +1,44 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hp0200/moonbit-mcmc-certified/kernel"
+
+import {
+  "hp0200/moonbit-mcmc-certified/chain",
+  "hp0200/moonbit-mcmc-certified/rng",
+}
+
+// Values
+pub fn[G : GibbsSampler] run_gibbs(G, Int32, FixedArray[Double], Int32, Int32, Int32, UInt64, String) -> Result[@chain.Chains, KernelError]
+
+pub fn[G : GibbsSampler] run_gibbs_observed(G, Int32, FixedArray[Double], Int32, Int32, Int32, UInt64, String, (FixedArray[Double]) -> FixedArray[Double]) -> Result[@chain.Chains, KernelError]
+
+pub fn[P : ProposalStrategy] run_mh(P, (FixedArray[Double]) -> Double, Int32, FixedArray[Double], Int32, Int32, Int32, UInt64, String) -> Result[@chain.Chains, KernelError]
+
+// Errors
+
+// Types and methods
+pub(all) enum KernelError {
+  KernelErrorInvalidConfiguration
+  KernelErrorDimensionMismatch
+  KernelErrorNonFiniteTarget
+  KernelErrorNonFiniteProposal
+  KernelErrorInvalidObservation
+}
+
+pub struct RandomWalkProposal {
+  // private fields
+}
+pub fn RandomWalkProposal::dim(Self) -> Int32
+pub fn RandomWalkProposal::new(Int32, Double) -> Self
+pub fn RandomWalkProposal::scale(Self) -> Double
+pub impl ProposalStrategy for RandomWalkProposal
+
+// Type aliases
+
+// Traits
+pub(open) trait GibbsSampler {
+  fn sweep(Self, FixedArray[Double], @rng.Rng) -> Unit
+}
+
+pub(open) trait ProposalStrategy {
+  fn propose(Self, FixedArray[Double], @rng.Rng) -> FixedArray[Double]
+}

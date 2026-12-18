@@ -1,0 +1,57 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hp0200/moonbit-mcmc-certified/diag"
+
+import {
+  "hp0200/moonbit-mcmc-certified/chain",
+}
+
+// Values
+pub fn diagnose(@chain.Chains) -> DiagnosticReport
+
+pub fn ess_trust_threshold() -> Double
+
+pub fn r_hat_trust_threshold() -> Double
+
+// Errors
+
+// Types and methods
+pub struct DiagnosticReport {
+  // private fields
+}
+pub fn DiagnosticReport::bitwise_equal(Self, Self) -> Bool
+pub fn DiagnosticReport::ess(Self, Int32) -> Double
+pub fn DiagnosticReport::ess_threshold(Self) -> Double
+pub fn DiagnosticReport::hash(Self) -> UInt64
+pub fn DiagnosticReport::is_trusted(Self) -> Bool
+pub fn DiagnosticReport::mcse(Self, Int32) -> Double
+pub fn DiagnosticReport::n_chains(Self) -> Int32
+pub fn DiagnosticReport::n_params(Self) -> Int32
+pub fn DiagnosticReport::n_steps(Self) -> Int32
+pub fn DiagnosticReport::overall_status(Self) -> DiagnosticStatus
+pub fn DiagnosticReport::parameter(Self, Int32) -> ParameterDiagnostic
+pub fn DiagnosticReport::r_hat(Self, Int32) -> Double
+pub fn DiagnosticReport::r_hat_threshold(Self) -> Double
+pub fn DiagnosticReport::status(Self, Int32) -> DiagnosticStatus
+
+pub(all) enum DiagnosticStatus {
+  DiagnosticTrusted
+  DiagnosticLowEss
+  DiagnosticHighRhat
+  DiagnosticDegenerateVariance
+  DiagnosticNonFinite
+  DiagnosticInsufficientSamples
+}
+pub fn DiagnosticStatus::is_trusted(Self) -> Bool
+pub fn DiagnosticStatus::label(Self) -> String
+
+pub struct ParameterDiagnostic {
+  // private fields
+}
+pub fn ParameterDiagnostic::ess(Self) -> Double
+pub fn ParameterDiagnostic::mcse(Self) -> Double
+pub fn ParameterDiagnostic::r_hat(Self) -> Double
+pub fn ParameterDiagnostic::status(Self) -> DiagnosticStatus
+
+// Type aliases
+
+// Traits

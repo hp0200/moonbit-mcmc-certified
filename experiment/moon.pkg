@@ -1,0 +1,13 @@
+import {
+  "hp0200/moonbit-mcmc-certified/chain",
+  "hp0200/moonbit-mcmc-certified/detmath",
+  "hp0200/moonbit-mcmc-certified/diag",
+  "hp0200/moonbit-mcmc-certified/kernel",
+}
+
+import {
+  "hp0200/moonbit-mcmc-certified/chain",
+  "hp0200/moonbit-mcmc-certified/detmath",
+  "hp0200/moonbit-mcmc-certified/diag",
+  "hp0200/moonbit-mcmc-certified/kernel",
+} for "test"

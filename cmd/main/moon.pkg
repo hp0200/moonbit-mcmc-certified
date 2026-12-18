@@ -1,0 +1,5 @@
+import {
+  "hp0200/moonbit-mcmc-certified/experiment",
+}
+
+pkgtype(kind: "executable")

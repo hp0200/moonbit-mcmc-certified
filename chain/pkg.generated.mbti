@@ -1,0 +1,39 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hp0200/moonbit-mcmc-certified/chain"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct ChainMetadata {
+  // private fields
+}
+pub fn ChainMetadata::bitwise_equal(Self, Self) -> Bool
+pub fn ChainMetadata::kernel_name(Self) -> String
+pub fn ChainMetadata::model_name(Self) -> String
+pub fn ChainMetadata::new(UInt64, String, String) -> Self
+pub fn ChainMetadata::seed(Self) -> UInt64
+
+pub struct Chains {
+  // private fields
+}
+pub fn Chains::bitwise_equal(Self, Self) -> Bool
+pub fn Chains::from_bytes(Bytes) -> Self?
+pub fn Chains::get(Self, Int32, Int32, Int32) -> Double
+pub fn Chains::hash(Self) -> UInt64
+pub fn Chains::metadata(Self) -> ChainMetadata
+pub fn Chains::n_chains(Self) -> Int32
+pub fn Chains::n_params(Self) -> Int32
+pub fn Chains::n_samples(Self) -> Int32
+pub fn Chains::n_steps(Self) -> Int32
+pub fn Chains::new(Int32, Int32, Int32, FixedArray[Double], ChainMetadata) -> Self?
+pub fn Chains::series(Self, Int32, Int32) -> FixedArray[Double]
+pub fn Chains::set(Self, Int32, Int32, Int32, Double) -> Unit
+pub fn Chains::to_bytes(Self) -> Bytes
+pub fn Chains::to_data(Self) -> FixedArray[Double]
+pub fn Chains::zeros(Int32, Int32, Int32, ChainMetadata) -> Self?
+
+// Type aliases
+
+// Traits

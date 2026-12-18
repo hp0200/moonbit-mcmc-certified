@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hp0200/moonbit-mcmc-certified/rng"
+
+// Values
+pub fn splitmix64(UInt64) -> UInt64
+
+// Errors
+
+// Types and methods
+pub struct Rng {
+  // private fields
+}
+pub fn Rng::clone(Self) -> Self
+pub fn Rng::from_bytes(Bytes) -> Self?
+pub fn Rng::from_seed(UInt64) -> Self
+pub fn Rng::from_state(UInt64, UInt64, UInt64, UInt64) -> Self
+pub fn Rng::next_below(Self, Int32) -> Int32
+pub fn Rng::next_u32(Self) -> UInt32
+pub fn Rng::next_u64(Self) -> UInt64
+pub fn Rng::output_hash(Self, Int32) -> UInt64
+pub fn Rng::state_hash(Self) -> UInt64
+pub fn Rng::to_bytes(Self) -> Bytes
+pub fn Rng::uniform_open01(Self) -> Double
+
+// Type aliases
+
+// Traits

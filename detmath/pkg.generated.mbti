@@ -1,0 +1,64 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hp0200/moonbit-mcmc-certified/detmath"
+
+// Values
+pub fn det_abs(Double) -> Double
+
+pub fn det_exp(Double) -> Double
+
+pub fn det_is_finite(Double) -> Bool
+
+pub fn det_is_infinite(Double) -> Bool
+
+pub fn det_is_nan(Double) -> Bool
+
+pub fn det_log(Double) -> Double
+
+pub fn det_sqrt(Double) -> Double
+
+pub fn exp_error_bound(Double) -> ApproxError
+
+pub fn log_error_bound(Double) -> ApproxError
+
+pub fn next_down(Double) -> Double
+
+pub fn next_up(Double) -> Double
+
+pub fn sqrt_error_bound(Double) -> ApproxError
+
+// Errors
+
+// Types and methods
+pub struct ApproxError {
+  absolute : Double
+  relative : Double
+}
+pub fn ApproxError::contains(Self, Double, Double) -> Bool
+pub fn ApproxError::new(Double, Double) -> Self
+
+pub struct Interval {
+  lo : Double
+  hi : Double
+}
+pub fn Interval::add(Self, Self) -> Self
+pub fn Interval::contains(Self, Double) -> Bool
+pub fn Interval::div(Self, Self) -> Result[Self, IntervalError]
+pub fn Interval::exp(Self) -> Self
+pub fn Interval::log(Self) -> Result[Self, IntervalError]
+pub fn Interval::midpoint(Self) -> Double
+pub fn Interval::mul(Self, Self) -> Self
+pub fn Interval::new(Double, Double) -> Self
+pub fn Interval::point(Double) -> Self
+pub fn Interval::sqrt(Self) -> Result[Self, IntervalError]
+pub fn Interval::sub(Self, Self) -> Self
+pub fn Interval::unbounded() -> Self
+pub fn Interval::width(Self) -> Double
+
+pub enum IntervalError {
+  IntervalErrorDivisionByZero
+  IntervalErrorDomain
+}
+
+// Type aliases
+
+// Traits

@@ -1,100 +1,294 @@
 # moonbit-mcmc-certified
 
-**项目定位**：面向 2026 MoonBit 黑客松（工具库 / 科学计算 / 统计物理 / AI 可信计算方向）的 **跨后端 bit-exact MCMC 采样与诊断库**。当前交付 **M0 最小可运行闭环**：确定性随机源、确定性数值内核、链数据模型、最小 MH/Gibbs 核、结构化收敛诊断，以及四后端（wasm / wasm-gc / js / native）逐位一致性验证。
+**基于 MoonBit 的跨后端 bit-exact MCMC 采样与诊断基础设施**。当前版本 `0.1.0`（M0 研究原型）。
 
-> 诚实声明：本项目目前是 M0 研究原型，不是完整的“已认证”统计库。已实现、已测试的内容与未实现、未证明的边界在 [docs/verification-boundary.md](docs/verification-boundary.md) 中明确区分。
+> 项目名中的 `certified` 代表验证纪律与研究目标，而不是对当前能力的超额声明。M0 已实现、已测试与未证明的边界见 [docs/verification-boundary.md](docs/verification-boundary.md)。
 
-## 研究问题
+## 🚀 快速开始
 
-在有限精度浮点与多后端执行环境中，**MCMC 收敛诊断与统计量何时可信？**
+### 环境要求
 
-- 同一随机种子在 wasm、wasm-gc、js、native 上是否生成逐位相同的链与诊断结果？
-- 当数值内核不依赖平台 `libm` 与平台随机源时，近似误差与区间包络如何被明确记录？
-- Gelman-Rubin R-hat、ESS、MCSE 等点估计诊断的适用条件、启发式阈值与失效模式是什么？
-- 哪些性质只是“在测试用例上验证”，哪些尚缺形式化证明或统计证书？
+- MoonBit `0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）。
+- 零外部依赖，仅使用 MoonBit core。
+- Windows 的 `native` 后端需要 MSVC Build Tools 与 Windows SDK；仓库提供 `scripts/env.ps1` 自动定位并激活 MSVC 环境。`wasm`、`wasm-gc`、`js` 后端不需要 C 编译器。
 
-## 核心特性
-
-### 已实现并测试（M0）
-
-- **跨后端 bit-exact 执行**：xoshiro256** + SplitMix64 确定性 RNG；规范字节序状态/链序列化；FNV-1a 64 位指纹；四后端 golden 哈希测试保证同一配置输出逐位一致。
-- **确定性数值内核**：`det_exp`、`det_log`、`det_sqrt` 仅使用 IEEE-754 基本运算、整数位操作、多项式/级数与 Newton 迭代，不调用平台 `libm`；提供 `ApproxError` 工程误差界与 `Interval` 外扩区间算术（加、减、乘、除、exp、log、sqrt）。
-- **链数据模型**：`Chains` 表示 `n_chains × n_steps × n_params` 扁平化数据、元数据（seed / model / kernel）、规范二进制序列化/反序列化、`bitwise_equal`（逐位比较，区分 `-0.0` 与 `+0.0` 及 NaN payload）与确定性哈希。
-- **最小 MCMC 内核**：对称随机游走 Metropolis-Hastings（`ProposalStrategy` 策略抽象）与 Gibbs（`GibbsSampler` 策略抽象 + observer 映射）；内核只依赖 `rng`、`detmath`、`chain`，不触碰平台随机数与平台数学函数。
-- **结构化诊断**：split Gelman-Rubin R-hat、基于 Geyer initial positive sequence 的 ESS、MCSE 点估计；输出 `DiagnosticReport` 与 `DiagnosticStatus`（`Trusted` / `LowEss` / `HighRhat` / `DegenerateVariance` / `NonFinite` / `InsufficientSamples`），而不是简单返回 bool。
-- **端到端实验**：2D 高斯目标随机游走 MH 与 2D Ising 模型 checkerboard Gibbs（周期边界）；同一种子生成相同链哈希与诊断哈希，并在四个后端上验证 golden 值。
-- **工程与 CI**：Windows MSVC 环境激活脚本、四后端验证脚本、跨后端 GitHub Actions 矩阵。
-
-### 计划中 / 未覆盖（不夸大）
-
-- **形式化证明**：当前**没有任何形式化证明或机器检查证明**。区间与误差类型是工程界；R-hat / ESS / MCSE 是有限样本点估计，不是统计证书。
-- **更丰富的采样器**：非对称提议 MH、自适应 MH、HMC / NUTS、并行回火、slice sampling 等尚未实现。
-- **统计验证深度**：尚未与 Stan / ArviZ 等参考实现做系统对照，也未覆盖极端病态后验、强自相关或重尾目标。
-- **Wasm / Agent 沙箱**：本库以 `wasm` 为首选目标、以确定性执行为基础，但能力沙箱、资源限制与 Agent 权限策略尚未实现。
-- **跨平台穷尽性**：bit-exact 已在当前机器四后端实测；Linux/macOS native 及不同编译器版本由 CI 覆盖，但并非对所有未来工具链的形式化保证。
-
-## 本地运行
-
-环境要求：MoonBit `0.1.20261207`（或兼容版本）。Windows 的 `native` 后端需要 MSVC Build Tools 与 Windows SDK；独立 LLVM / MinGW 当前不足以编译 MoonBit Windows native runtime。
+### 运行端到端演示
 
 ```powershell
-# 格式、检查与默认后端测试
-moon fmt
-moon fmt --check
-moon check --deny-warn
-moon test --deny-warn
-
-# 四后端测试
-moon test --target wasm --deny-warn
-moon test --target wasm-gc --deny-warn
-moon test --target js --deny-warn
-
-# Windows native：先在当前 PowerShell 会话激活 MSVC 环境
+# 在当前 PowerShell 会话激活 MSVC（仅 Windows native 后端需要）
 . .\scripts\env.ps1
-moon test --target native --deny-warn
 
-# 一键运行格式检查 + 检查 + 四后端测试
-pwsh -File .\scripts\verify.ps1
-
-# 运行 M0 端到端演示（2D Gaussian MH + 2D Ising Gibbs）
+# 运行 2D Gaussian MH 与 2D Ising Gibbs 端到端演示
 moon run cmd/main
 ```
 
-本地实测结果（2026-12-18，Windows x64，MoonBit `0.1.20261207`）：`wasm`、`wasm-gc`、`js`、`native` 四个后端均为 **37 passed / 0 failed**，且 2D Gaussian MH 与 2D Ising Gibbs 的链哈希与诊断哈希在四后端一致。
-
-## 目录结构
+当前仓库的确定性演示输出（四后端 golden 哈希配置）：
 
 ```text
-.
-├─ moon.mod                      # 模块元数据（repository / keywords / description）
-├─ moon.pkg                      # 根包
-├─ moonbit-mcmc-certified.mbt    # 根包导出与元数据入口
-├─ rng/                          # 确定性 xoshiro256** / SplitMix64 随机源
-├─ detmath/                      # det_exp / det_log / det_sqrt、误差类型、Interval
-├─ chain/                        # Chains 数据模型、元数据、序列化、bitwise_equal
-├─ kernel/                       # MH / Gibbs 策略抽象与最小实现
-├─ diag/                         # R-hat / ESS / MCSE 与 DiagnosticReport
-├─ experiment/                   # 2D Gaussian MH / 2D Ising Gibbs 端到端实验
-├─ scripts/                      # env.ps1（MSVC 激活）、verify.ps1（四后端验证）
-├─ docs/                         # verification-boundary.md、architecture.md
-├─ cmd/main/                     # M0 端到端演示 CLI
-└─ .github/workflows/            # 跨后端 CI
+gaussian-2d: trusted=true status=trusted chain_hash=9033267802878035295 diagnostic_hash=7566172569417617052
+ising-2d: trusted=true status=trusted chain_hash=212066465830092346 diagnostic_hash=5110848853310869545
 ```
 
-## 验证边界摘要
+### 最小公开 API 示例
 
-- **已证明**：无（M0 不包含形式化证明）。
-- **已测试**：单元测试、跨后端 golden 哈希、序列化往返、诊断状态分类、四后端运行结果一致。
-- **未覆盖**：形式化正确性、统计收敛保证、所有目标分布/参数设置、安全沙箱、全部编译器与硬件组合。
+示例所在包的 `moon.pkg` 需要声明以下依赖：
 
-详细边界、测试矩阵与风险见 [docs/verification-boundary.md](docs/verification-boundary.md)，M0 架构与数据流见 [docs/architecture.md](docs/architecture.md)。
+```text
+import {
+  "hp0200/moonbit-mcmc-certified/chain",
+  "hp0200/moonbit-mcmc-certified/diag",
+  "hp0200/moonbit-mcmc-certified/kernel",
+}
+```
 
-## 参赛与 AI 辅助开发说明
+下面示例直接运行 1D 标准正态目标的 8 链随机游走 MH，生成诊断报告，并通过规范化二进制序列化与 `bitwise_equal` 验证链恢复：
 
-- 本项目面向 2026 MoonBit 黑客松的“工具库 / 科学计算 / 统计物理 / AI 可信计算”方向。
-- 代码与文档在 AI 编程助手辅助下完成；所有测试结论均来自实际运行的 `moon` 命令，未伪造未运行的结果。
-- 未实现或未验证的能力均在上文与验证边界文档中明确标注。
+```moonbit nocheck
+///|
+fn main {
+  let log_target = fn(state : FixedArray[Double]) -> Double {
+    let x = state[0]
+    -0.5 * x * x
+  }
+  let result = @kernel.run_mh(
+    @kernel.RandomWalkProposal::new(1, 1.0),
+    log_target,
+    1,
+    FixedArray::from_array([0.0]),
+    8, // n_chains
+    2000, // n_steps
+    300, // burn_in
+    2026UL, // seed
+    "normal-1d",
+  )
+  match result {
+    Ok(chains) => {
+      let report = @diag.diagnose(chains)
+      let status = report.overall_status()
+      let restored = @chain.Chains::from_bytes(chains.to_bytes()).unwrap()
+      println(
+        "status=\{status.label()} trusted=\{status.is_trusted()} r_hat=\{report.r_hat(0)} ess=\{report.ess(0)} mcse=\{report.mcse(0)} bit_exact=\{chains.bitwise_equal(restored)} chain_hash=\{chains.hash()}",
+      )
+    }
+    Err(_) =>
+      println("sampling failed: invalid configuration or non-finite target")
+  }
+}
+```
 
-## 许可证
+### 关键返回类型与错误处理
 
-Apache-2.0，见 [LICENSE](LICENSE)。
+- 采样入口 `run_mh`、`run_gibbs`、`run_gibbs_observed` 返回 `Result[@chain.Chains, @kernel.KernelError]`；`KernelError` 包含 `KernelErrorInvalidConfiguration`、`KernelErrorDimensionMismatch`、`KernelErrorNonFiniteTarget`、`KernelErrorNonFiniteProposal`、`KernelErrorInvalidObservation`。
+- 端到端入口 `run_gaussian_mh`、`run_ising_gibbs` 返回 `Result[ExperimentResult, @kernel.KernelError]`；`ExperimentResult` 提供 `chains()`、`report()`、`chain_hash()`、`diagnostic_hash()`、`is_trusted()`。
+- `Chains::new`、`Chains::zeros`、`Chains::from_bytes` 与 `Rng::from_bytes` 返回 `Option`；非法维度、长度不匹配、损坏或全零状态返回 `None`。
+- `@detmath.Interval::div`、`log`、`sqrt` 返回 `Result[Interval, IntervalError]`，错误为 `IntervalErrorDivisionByZero` 或 `IntervalErrorDomain`。
+- `DiagnosticReport` 提供 `overall_status()`、`status(param)`、`r_hat(param)`、`ess(param)`、`mcse(param)`、`bitwise_equal` 与 `hash`。`DiagnosticStatus` 的实际枚举值为 `DiagnosticTrusted`、`DiagnosticLowEss`、`DiagnosticHighRhat`、`DiagnosticDegenerateVariance`、`DiagnosticNonFinite`、`DiagnosticInsufficientSamples`，对应标签 `trusted`、`low_ess`、`high_rhat`、`degenerate_variance`、`non_finite`、`insufficient_samples`。
+- `is_trusted()` 只是 `overall_status() == DiagnosticTrusted` 的便捷判断，表示在启发式阈值下未触发红旗，不是统计证书。
+
+## ✨ 项目简介
+
+`moonbit-mcmc-certified` 是面向有限精度多后端执行的**跨后端 bit-exact MCMC 采样与诊断基础设施**，目标是回答：在有限精度浮点与多种执行目标下，MCMC 链、收敛诊断与统计量何时可信？
+
+### 目标场景
+
+- 统计物理随机模拟（如 2D Ising 模型）。
+- 多链 MCMC 收敛诊断与 Monte Carlo 标准误差估计。
+- 可复现随机计算与跨后端 golden 基线。
+- Wasm 优先的确定性数值库与后续沙箱化执行基础。
+
+### MoonBit 生态缺口与互补
+
+- 缺少跨后端逐位可复现的随机流、状态序列化与链序列化约定，难以比较不同后端的同一种子结果。
+- 采样核容易直接依赖平台随机源或平台 `libm`，在 wasm、wasm-gc、js、native 之间引入数值差异。
+- 收敛诊断常退化为布尔值或单一经验阈值，缺少结构化失败分类与可哈希诊断报告。
+- 确定性数值库开始具备误差/区间意识，而随机模拟侧缺少可复现基线与明确的可信边界。
+
+本项目补齐 MoonBit 随机模拟与诊断基础设施的这一空白，与现有数值/代数生态互补；定位不是替代 Stan、PyMC、ArviZ 或 Turing.jl，也不重复实现通用数学库。
+
+### 当前版本（0.1.0，M0 研究原型）
+
+M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链数据模型与规范序列化、最小随机游走 MH 与 Gibbs 接口、结构化 R-hat/ESS/MCSE 诊断、2D Gaussian 与 2D Ising 端到端实验，以及四后端 golden 哈希验证。它**不是**完整的“已认证”统计库，不含形式化证明、区间认证诊断证书或外部参考实现系统对拍。
+
+## 📁 项目结构
+
+| 路径 | 职责 |
+| --- | --- |
+| `moon.mod` | 模块元数据：名称、版本、仓库地址、Apache-2.0、关键词与 `preferred_target = "wasm"` |
+| `moon.pkg`、`moonbit-mcmc-certified*.mbt` | 根包元数据导出（`version()`、`project_name()`）与烟雾测试入口 |
+| `rng/` | xoshiro256** + SplitMix64 确定性随机源、状态序列化/恢复、FNV-1a 指纹与测试 |
+| `detmath/` | 不调用平台 `libm` 的 `det_exp`/`det_log`/`det_sqrt`、`ApproxError`、`Interval` 外扩算术与测试 |
+| `chain/` | `Chains`、`ChainMetadata`、扁平化布局、规范二进制序列化、`bitwise_equal`、链哈希与测试 |
+| `kernel/` | `ProposalStrategy`/`RandomWalkProposal`/`run_mh`、`GibbsSampler`/`run_gibbs(_observed)`、`KernelError` 与测试 |
+| `diag/` | split R-hat、Geyer initial positive sequence ESS、MCSE、`DiagnosticReport`、`DiagnosticStatus` 与测试 |
+| `experiment/` | 2D Gaussian MH、2D Ising checkerboard Gibbs、`ExperimentResult`、golden 哈希与测试 |
+| `cmd/main/` | 最小可执行演示入口，`moon run cmd/main` |
+| `scripts/env.ps1` | 自动探测并激活 Visual Studio/MSVC 开发者环境，验证 `cl.exe` |
+| `scripts/verify.ps1` | 运行 `moon fmt --check`、`moon check --deny-warn` 与四后端测试矩阵 |
+| `docs/` | `architecture.md`（包依赖与数据流）、`verification-boundary.md`（已验证/未覆盖边界） |
+| `.github/workflows/stable_check.yml` | 3 个 OS × 4 个后端的跨后端验证工作流 |
+| `README.md`、`README.mbt.md`、`LICENSE` | 项目说明（两份 README 同步）、Apache License 2.0 |
+
+## 📦 当前已实现功能
+
+**跨后端 bit-exact 确定性随机源（`rng`）**
+
+- `Rng` 基于 xoshiro256**，`Rng::from_seed` 使用 SplitMix64 扩展 64 位种子；全零状态通过 `Rng::from_state` 替换为固定非零状态。
+- 提供 `next_u64`、`next_u32`、`uniform_open01`（高 53 位生成 `[0, 1)`）、拒绝采样的无偏 `next_below`。
+- `Rng::to_bytes` 输出 32 字节小端规范状态，`Rng::from_bytes` 拒绝错误长度与全零状态；`clone` 复制当前状态。
+- `state_hash()` 与 `output_hash(count)` 使用 FNV-1a 64 位指纹；固定种子输出与哈希跨 wasm、wasm-gc、js、native 一致。
+- 测试覆盖 SplitMix64 参考向量、xoshiro256** 固定种子流、序列化/恢复/克隆、非法状态拒绝、有界/均匀采样复现与状态推进。
+
+**确定性数值内核（`detmath`）**
+
+- `det_exp`：范围约减到 `[-ln2/2, ln2/2]`，使用 14 项 Taylor 多项式与 2 的幂缩放；`det_log`：IEEE-754 位分解后对 `[sqrt(2)/2, sqrt(2)]` 使用奇级数；`det_sqrt`：位级初值与 6 次 Newton 迭代。
+- 仅使用 IEEE-754 基本运算、整数位操作、多项式/级数与 Newton 迭代，不调用平台 `libm`；实现 `det_abs`、`det_is_nan`、`det_is_finite`、`det_is_infinite`、`next_up`、`next_down`。
+- `ApproxError::new(absolute, relative)` 描述工程误差界，`contains(reference, approximation)` 判定 `|ref - approx| <= absolute + relative * |ref|`；`exp_error_bound`、`log_error_bound`、`sqrt_error_bound` 分别返回 `(1e-15, 1e-13)`、`(1e-14, 1e-13)`、`(0, 1e-14)` 量级的工程界。
+- `Interval` 为闭区间，`new` 自动整理端点；`add`/`sub`/`mul`/`div` 通过 `next_down`/`next_up` 外扩；`exp`/`log`/`sqrt` 基于上述工程误差界外扩，非法定义域返回 `IntervalErrorDomain`，除数区间含零返回 `IntervalErrorDivisionByZero`。
+- 这些函数是确定性近似，不是正确舍入实现；测试中的误差界与区间包络是工程界，不是机器检查证明。
+
+**链数据模型（`chain`）**
+
+- `Chains` 将 `n_chains × n_steps × n_params` 按链优先、步次之、参数最后的顺序扁平化：`offset = (chain * n_steps + step) * n_params + param`；提供 `get`、`set`、`series`、`to_data`、`n_samples`。
+- `ChainMetadata` 保存 `seed`、`model_name`、`kernel_name`；`Chains::new` 与 `zeros` 对非正维度、长度不匹配或超出 `Int32` 容量返回 `None`。
+- `Chains::to_bytes` 生成版本 1 的规范小端格式：4 字节 `MCMC` magic、1 字节版本、三个 `u32` 维度、`u64` seed、UTF-32LE 编码的模型/内核名称，以及按原始 IEEE-754 位模式存储的 `u64` 负载。
+- `Chains::from_bytes` 拒绝错误 magic、未知版本、截断、尾随字节、非法维度与非法 UTF-32 码点。
+- `Chains::bitwise_equal` 比较维度、元数据和每个 double 的原始 64 位模式，严格区分 `-0.0`/`+0.0` 与不同 NaN payload；`Chains::hash` 对规范序列化字节计算 FNV-1a 64 位指纹。
+
+**最小 MCMC 采样核（`kernel`）**
+
+- `ProposalStrategy` 提供 `propose(Self, FixedArray[Double], @rng.Rng) -> FixedArray[Double]`；`RandomWalkProposal(dim, scale)` 在 `[-scale, +scale]^dim` 上生成独立均匀增量。
+- `run_mh` 实现对称随机游走 Metropolis-Hastings；目标对数密度允许 `-infinity`（零密度），拒绝 NaN 与 `+infinity`；支持 burn-in、维度校验与有限性检查。每条链种子由 `splitmix64(seed + 0x9E3779B97F4A7C15 * (chain_index + 1))` 派生。
+- `GibbsSampler::sweep` 原地更新完整状态；`run_gibbs_observed` 通过 observer 将完整采样状态映射为诊断参数向量，`run_gibbs` 记录完整状态；内核仅依赖 `rng`、`detmath`、`chain`，不触碰平台随机源或平台数学函数。
+
+**结构化诊断（`diag`）**
+
+- `diagnose(Chains) -> DiagnosticReport` 计算每个参数的 split Gelman-Rubin R-hat、基于 Geyer initial positive sequence 的 ESS 与 MCSE（`sqrt(var_hat / ESS)`）。
+- 每条链对半切分为 `2 × n_chains` 条子链计算 R-hat；ESS 使用链均值中心化的 pooled autocorrelation，并以成对 lag 自相关和截断；至少需要 2 条链且每条链至少 4 步，否则返回 `DiagnosticInsufficientSamples` 且指标为 NaN。
+- 默认启发式阈值：R-hat ≤ `1.01`、ESS ≥ `400.0`；`DiagnosticStatus` 枚举包含 `DiagnosticTrusted`、`DiagnosticLowEss`、`DiagnosticHighRhat`、`DiagnosticDegenerateVariance`、`DiagnosticNonFinite`、`DiagnosticInsufficientSamples`，整体状态取所有参数中最严重者。
+- `DiagnosticReport` 保存维度、阈值、每个参数的 `r_hat`/`ess`/`mcse`/`status`，并提供 `bitwise_equal` 与确定性 `hash`；测试覆盖 IID 可信、链间偏移、常数链、低 ESS、样本不足、非有限值与报告哈希。
+- R-hat、ESS、MCSE 是有限样本点估计与启发式标签，不构成“链已收敛”的统计证明。
+
+**端到端实验（`experiment`）**
+
+- 2D Gaussian MH：`run_gaussian_mh(seed, n_chains, n_steps, burn_in)` 使用 `RandomWalkProposal(2, 1.1)` 采样均值 `(0.5, -1.0)`、单位方差各向同性高斯，初始状态 `(0.0, 0.0)`，并返回 `ExperimentResult`。
+- 2D Ising Gibbs：`run_ising_gibbs(seed, n_chains, n_steps, burn_in, size, beta)` 使用 `IsingGibbs` 在 `size × size` 周期边界网格上做棋盘格 Gibbs 更新，哈密顿量 `H = -Σ s_i s_j`（单位耦合）；`ising_observables` 输出每格点磁化强度与能量。
+- 非法 `size < 2`、非有限或负 `beta` 返回 `KernelErrorInvalidConfiguration`；实验测试验证物理范围（磁化强度 `[-1, 1]`、能量 `[-2, 2]`）、序列化往返、诊断一致性与四后端 golden 哈希。
+
+**工程与 CI**
+
+- `scripts/env.ps1` 通过 `vswhere` 与常见 Visual Studio 安装路径查找 MSVC，调用 `Launch-VsDevShell.ps1` 或 `vcvars64.bat` 激活当前会话并验证 `cl.exe`。
+- `scripts/verify.ps1` 顺序执行 `moon fmt --check`、`moon check --deny-warn` 与 `wasm`、`wasm-gc`、`js`、`native` 四后端测试。
+- `.github/workflows/stable_check.yml` 配置 `ubuntu-latest`、`macos-latest`、`windows-latest` × 四后端矩阵，并为 Windows native 配置 MSVC、为 Linux native 安装 `build-essential`。
+
+## 🏗️ 架构规划 (Roadmap)
+
+### M0 已完成
+
+- [x] 确定性 RNG（xoshiro256** + SplitMix64）及状态序列化/恢复/哈希。
+- [x] 纯 MoonBit 确定性数学原语（`det_exp` / `det_log` / `det_sqrt`）、`ApproxError` 与 `Interval` 外扩算术。
+- [x] `Chains` 数据模型、`ChainMetadata`、规范二进制序列化、`bitwise_equal` 与链哈希。
+- [x] 最小对称随机游走 MH 与 Gibbs 接口及 observer 映射。
+- [x] 结构化 split R-hat / ESS / MCSE 诊断与 `DiagnosticStatus` 分类。
+- [x] 2D Gaussian MH 与 2D Ising checkerboard Gibbs 端到端实验。
+- [x] 四后端 golden 哈希测试、Windows MSVC 激活脚本、跨后端验证脚本与 CI 矩阵定义。
+
+### 计划中 / 未实现
+
+- [ ] 区间认证诊断与三态证书（`Proven` / `Undecidable` / `Failed`）。
+- [ ] 跨后端与混合精度误差传播实验（`detmath-f64` / 低精度 / `interval-certified` × 2D Gaussian / 2D Ising）。
+- [ ] 与 Stan / ArviZ / SciPy / coda / MCMCChains.jl 等参考实现系统对拍。
+- [ ] 非对称提议 MH、自适应 MH、HMC / NUTS、并行回火、slice sampling。
+- [ ] Wasm / Agent 沙箱接口、资源配额与权限策略。
+- [ ] 整数骨架形式化验证工件与验证边界更新（当前无 Lean / Coq / Why3 / SMT 证明产物）。
+
+## 🚀 跨后端一致性与验证基线
+
+### 四后端测试结果
+
+以下结果来自本机实际运行（2026-12-18，Windows x64，MoonBit `0.1.20261207`）：
+
+| 后端 | 命令 | 结果 | 说明 |
+| --- | --- | --- | --- |
+| `wasm` | `moon test --target wasm --deny-warn` | **37 passed / 0 failed** | 默认 `preferred_target` |
+| `wasm-gc` | `moon test --target wasm-gc --deny-warn` | **37 passed / 0 failed** | 四后端一致 |
+| `js` | `moon test --target js --deny-warn` | **37 passed / 0 failed** | 四后端一致 |
+| `native` | `moon test --target native --deny-warn` | **37 passed / 0 failed** | 经 `scripts/env.ps1` 激活 MSVC 后运行 |
+
+上述矩阵合计 **148 次测试执行**，全部通过。默认后端 `moon test --deny-warn` 同样为 **37 passed / 0 failed**。
+
+### 跨后端 golden 事实
+
+以下配置在 `wasm`、`wasm-gc`、`js`、`native` 四个后端产生完全相同的链哈希与诊断哈希，并在 `experiment/experiment_test.mbt` 中硬编码断言：
+
+| 实验 | 配置 | 诊断状态 | 链哈希（FNV-1a 64） | 诊断哈希（FNV-1a 64） |
+| --- | --- | --- | --- | --- |
+| 2D Gaussian MH | seed=2026, 8 chains, 2000 steps, burn-in 300 | `trusted` | `9033267802878035295` | `7566172569417617052` |
+| 2D Ising Gibbs | seed=4242, 8 chains, 1600 steps, burn-in 300, 6×6, beta=0.3 | `trusted` | `212066465830092346` | `5110848853310869545` |
+
+本地实测环境：
+
+- OS：Windows 11（NT 10.0.26200.0），x64。
+- 工具链：MoonBit `0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）。
+- C 编译器：MSVC `14.44.35207`，Windows SDK `10.0.26100.0`，`cl.exe` `19.44.35230`。
+
+诚实说明：M0 **尚未**与 Stan、ArviZ、SciPy 等参考实现做系统数值对照；当前跨后端一致性来自四后端 golden 哈希、规范序列化往返与内部测试，外部数值对照列入 Roadmap。Linux / macOS native 由 CI 配置覆盖，本机仅实测 Windows x64 native。
+
+## 🧪 测试 & CI
+
+### 当前验证基线
+
+`moon fmt --check`、`moon check --deny-warn`、四后端 37/37 通过；`pwsh -File .\scripts\verify.ps1` 完整流程在本地通过。
+
+| 包 | 测试数 | 覆盖重点 |
+| --- | --- | --- |
+| 根包 | 1 | 模块元数据导出 |
+| `rng` | 7 | SplitMix64/xoshiro256** 参考向量、状态序列化/恢复/克隆、哈希、非法状态、拒绝采样 |
+| `detmath` | 10 | 精度与特殊值、逐位常量、`next_up`/`next_down`、区间外扩、定义域错误、误差描述符 |
+| `chain` | 5 | 维度与索引、元数据、形状校验、`bitwise_equal`、序列化往返与损坏输入 |
+| `kernel` | 3 | MH 复现性与高斯混合、自定义提议策略、Gibbs 与 observer 映射、非法配置 |
+| `diag` | 6 | IID 可信、高 R-hat、退化方差、低 ESS、样本不足/非有限、报告哈希与逐位比较 |
+| `experiment` | 5 | 两个端到端实验、物理范围、golden 哈希、序列化往返、非法参数 |
+
+### GitHub Actions 工作流
+
+`.github/workflows/stable_check.yml` 定义单个 `verify` job 的矩阵：
+
+| Job / 工作流 | 矩阵与职责 | 环境准备 | 阻塞条件 |
+| --- | --- | --- | --- |
+| `stable-check` / `verify (<os>, <backend>)` | `ubuntu-latest`、`macos-latest`、`windows-latest` × `wasm`、`wasm-gc`、`js`、`native`，共 12 个矩阵项；每项运行 `moon fmt --check`、`moon check --deny-warn`、`moon test --target <backend> --deny-warn` | `moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100`；Windows native 使用 `ilammy/msvc-dev-cmd@v1` 并检查 `where cl`；Linux native 安装 `build-essential` 并检查 `cc --version`；macOS native 检查本地 C 编译器 | `continue-on-error: false`，任一步骤非零退出即该矩阵项失败；`fail-fast: false` 仅避免一个矩阵项失败时取消其余项 |
+
+工作流已配置；当前仓库的远端 CI 实际运行结果需在推送后查看。
+
+### 本地复现命令（PowerShell）
+
+```powershell
+moon fmt --check
+moon check --deny-warn
+moon test --deny-warn
+moon test --target wasm --deny-warn
+moon test --target wasm-gc --deny-warn
+moon test --target js --deny-warn
+. .\scripts\env.ps1
+moon test --target native --deny-warn
+pwsh -File .\scripts\verify.ps1
+moon run cmd/main
+```
+
+## 🎯 定位与价值
+
+- **场景明确**：面向统计物理随机模拟、MCMC 收敛诊断、可复现随机计算与 Wasm 优先数值基础设施。
+- **跨后端 bit-exact**：把确定性随机源、确定性数学内核、规范化链序列化与 golden 哈希作为默认契约，而不是事后附加的测试选项。
+- **生态互补**：补齐 MoonBit 随机模拟与诊断基础设施空白，与数值/代数生态互补，不重复造通用数学轮子，也不声称替代成熟 MCMC 平台。
+- **可控工程体量与诚实边界**：明确区分“已实现 / 已测试 / 未证明”；当前是 M0 研究原型，不是完整统计认证库。
+
+## 🛡️ 验证边界摘要
+
+- **已证明**：无。M0 不包含 Lean、Coq、Isabelle、Why3、SAW、SMT 或其他形式化证明工件。
+- **已测试**：37 项单元测试与跨后端集成测试、四后端 37/37 通过、跨后端 golden 哈希、序列化往返、诊断状态分类、非法输入拒绝。
+- **未覆盖**：形式化正确性、统计收敛保证、所有目标分布与参数设置、安全沙箱、全部编译器与硬件组合。`detmath` 的误差界是工程界而非机器检查证明；R-hat/ESS/MCSE 是点估计而非统计证书；xoshiro256** 是非密码学 PRNG。
+
+详细边界、已知风险与复现方式见 [docs/verification-boundary.md](docs/verification-boundary.md)，包依赖、数据布局与算法说明见 [docs/architecture.md](docs/architecture.md)。
+
+## 📄 License
+
+Apache License 2.0，见 [LICENSE](LICENSE)。

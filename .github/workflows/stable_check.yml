@@ -1,0 +1,58 @@
+name: stable-check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  verify:
+    name: verify (${{ matrix.os }}, ${{ matrix.backend }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        backend: [wasm, wasm-gc, js, native]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: Setup MSVC for Windows native
+        if: runner.os == 'Windows' && matrix.backend == 'native'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install C toolchain for Linux native
+        if: runner.os == 'Linux' && matrix.backend == 'native'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential
+
+      - name: Verify MSVC compiler
+        if: runner.os == 'Windows' && matrix.backend == 'native'
+        shell: cmd
+        run: where cl
+
+      - name: Verify C compiler for Linux/macOS native
+        if: runner.os != 'Windows' && matrix.backend == 'native'
+        run: |
+          cc --version || clang --version || gcc --version
+
+      - name: moon version
+        run: |
+          moon version --all
+
+      - name: moon fmt --check
+        run: moon fmt --check
+
+      - name: moon check --deny-warn
+        run: moon check --deny-warn
+
+      - name: moon test (${{ matrix.backend }})
+        run: moon test --target ${{ matrix.backend }} --deny-warn

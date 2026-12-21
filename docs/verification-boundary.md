@@ -27,10 +27,13 @@
 | --- | --- |
 | `moon fmt --check` | 通过 |
 | `moon check --deny-warn` | 通过（0 警告） |
-| `moon test --target wasm --deny-warn` | **37 passed / 0 failed** |
-| `moon test --target wasm-gc --deny-warn` | **37 passed / 0 failed** |
-| `moon test --target js --deny-warn` | **37 passed / 0 failed** |
-| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | **37 passed / 0 failed** |
+| `moon test --deny-warn` | **46 passed / 0 failed** |
+| `moon test --target wasm --deny-warn` | **46 passed / 0 failed** |
+| `moon test --target wasm-gc --deny-warn` | **46 passed / 0 failed** |
+| `moon test --target js --deny-warn` | **46 passed / 0 failed** |
+| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次区间证书变更待手动验证（上一基线 37 passed / 0 failed） |
+
+说明：原有 37 个测试保留；新增 9 个区间认证证书测试（`diag` 共 15 个），wasm / wasm-gc / js 三后端实测 46 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
 
 ### 2.2 分模块测试覆盖
 
@@ -40,7 +43,7 @@
 | `detmath` | `det_exp` / `det_log` / `det_sqrt` 参考值精度；特殊值策略；有限性分类；`ApproxError` 判定；`Interval` 外扩算术与定义域错误；跨后端逐位一致 |
 | `chain` | 维度与索引；元数据；非法形状拒绝；`bitwise_equal` 区分 `-0.0`/`+0.0` 与 NaN payload；规范二进制序列化往返；损坏输入拒绝 |
 | `kernel` | 对称随机游走 MH 复现性与 2D 高斯混合；自定义 `ProposalStrategy`；非法配置与非法目标拒绝；`GibbsSampler` 策略、observer 映射与复现性 |
-| `diag` | IID 链判为 `trusted`；链间偏移触发 `high_rhat`；常数链触发 `degenerate_variance`；强自相关触发 `low_ess`；样本不足与非有限值触发对应状态；报告哈希与逐位比较 |
+| `diag` | IID 链判为 `trusted`；链间偏移触发 `high_rhat`；常数链触发 `degenerate_variance`；强自相关触发 `low_ess`；样本不足与非有限值触发对应状态；报告哈希与逐位比较；`diagnose_certified` 三态证书：IID -> `Proven`，链间偏移/低 ESS/退化/样本不足/非有限值 -> 对应 `Failed` 原因，阈值边界与 ESS 保守界分类、证书序列化往返、损坏输入拒绝与固定 golden 哈希 |
 | `experiment` | 2D 高斯 MH 与 2D Ising Gibbs 同种子逐位复现；物理范围检查；序列化往返后诊断一致；非法参数拒绝；四后端 golden 哈希一致 |
 
 ### 2.3 跨后端 golden 事实
@@ -54,6 +57,13 @@
 
 对应 `DiagnosticReport` 状态均为 `trusted`（阈值：R-hat ≤ 1.01 且 ESS ≥ 400；该分类是启发式标签，不是统计证书）。
 
+区间认证证书另有固定 golden 哈希，在 wasm / wasm-gc / js 三后端一致（`diag/certificate_test.mbt` 中硬编码断言）：
+
+| 证书场景 | 配置 | 状态 | 证书哈希（FNV-1a 64） |
+| --- | --- | --- | --- |
+| IID 链 | seed=11, 4 chains, 250 steps | `Proven`（`within_threshold`） | `8333613478096410587` |
+| 交替 ±1 链 | 2 chains, 4 steps | `Failed`（`ess_below_threshold_conservative_ess`，`ess_conservative=true`） | `5908222938292943109` |
+
 ## 3. 未覆盖与已知风险
 
 ### 3.1 形式化与数值证书
@@ -61,10 +71,16 @@
 - 无浮点运算 IEEE-754 正确性证明、区间端点舍入证明或形式化统计证明。
 - `det_exp` / `det_log` / `det_sqrt` 不是正确舍入实现；其误差界（约 `1e-13` 相对量级）是工程界，未对所有输入给出机器检查证明。
 - `Interval` 对 `exp` / `log` / `sqrt` 的外扩基于上述工程界与 `next_up` / `next_down`，在极端值、次正规数边界和 NaN/Inf 组合上未穷尽验证。
+- `diag.diagnose_certified` 的 R-hat / ESS / MCSE 区间来自 `detmath::Interval` 外扩传播（输入 double 作为精确点区间，基于既有 `ApproxError` 工程界、`next_up` / `next_down` 与区间 `sqrt` 实现），是工程区间传播，不是机器检查的 IEEE-754 舍入证明或定理证明；本变更不引入 Lean / Coq / Isabelle / Why3 / SMT 证明产物。
+- 三态证书 `Proven` / `Undecidable` / `Failed` 只是区间包络相对于既有阈值（R-hat ≤ 1.01、ESS ≥ 400）的分类，不是统计收敛证明；`Proven` 不保证链已收敛、后验均值无偏或区间覆盖正确，`Failed` 不是假设检验结论，`Undecidable` 也不代表发散或非收敛。
+- ESS 严格区间传播遇到 Geyer pair 区间跨越 0 时，改用保守截断界计算 `ess_interval` 并设置 `ess_conservative = true`，原因码标记保守分支；该区间仍由外扩区间传播得到，不是普通 f64 点估计，不得把单侧保守下界当作双侧区间。无法建立有效包络时证书标记 `Undecidable` 并给出区间错误原因。
+- MCSE 区间由 `var_hat` 区间与 ESS 区间经 `Interval::div` / `Interval::sqrt` 传播；MCSE 只报告上下界，不引入新的通过/失败阈值。区间跨零、定义域或非有限区间分别以 `interval_division_by_zero` / `interval_domain_error` / `interval_non_finite` 等原因处理。
+- 证书的规范序列化（`CERT` v1）与 `hash` 只保证确定性编码与位级比较，不构成对证书数值含义的独立背书；严格边界和后续形式化证明仍属未覆盖范围。
 
 ### 3.2 统计诊断
 
 - R-hat、ESS、MCSE 是点估计；`DiagnosticTrusted` 仅表示在给定启发式阈值下未见明显红旗，**不保证**链已收敛、后验均值无偏或区间覆盖正确。
+- `diagnose` 的启发式 `DiagnosticTrusted` 与 `diagnose_certified` 的三态证书语义必须分离：前者是点估计阈值标签，后者只是工程区间包络与同一阈值的分类，二者都不是统计收敛证明。
 - ESS 采用简化的 pooled autocorrelation + Geyer initial positive sequence；未与 Stan / ArviZ 等参考实现在多种病态目标上系统对照。
 - 未实现多链 split-R-hat 之外的高级诊断（如 Pareto-smoothed importance sampling、rank-normalized split-R-hat、divergence 检查等）。
 
@@ -95,6 +111,18 @@
 ```powershell
 # 格式、检查与四后端测试（Windows 自动激活 MSVC）
 pwsh -File .\scripts\verify.ps1
+```
+
+本次区间证书变更的本地三后端验证与 native 手动验证命令：
+
+```powershell
+moon fmt --check
+moon check --deny-warn
+moon test --target wasm --deny-warn
+moon test --target wasm-gc --deny-warn
+moon test --target js --deny-warn
+. .\scripts\env.ps1
+moon test --target native --deny-warn
 ```
 
 在 Linux / macOS 上（确保 `cc` 可用）：

@@ -125,7 +125,7 @@ fn inspect_certificate(chains : @chain.Chains) -> Unit {
 
 ### 当前版本（0.1.0，M0 研究原型）
 
-M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链数据模型与规范序列化、对称/非对称随机游走 MH 与 Gibbs 接口、结构化 R-hat/ESS/MCSE 诊断、区间认证诊断与三态证书（工程区间传播）、2D Gaussian 与 2D Ising 端到端实验，以及跨后端 golden 哈希验证。它**不是**完整的“已认证”统计库，不含形式化证明或外部参考实现系统对拍；区间认证证书是工程区间传播，不是机器检查证明或统计收敛证明；非对称 MH 覆盖具体实现与固定配置，不代表任意提议下的收敛/遍历性证明。
+M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链数据模型与规范序列化、对称/非对称随机游走 MH 与 Gibbs 接口、结构化 R-hat/ESS/MCSE 诊断、区间认证诊断与三态证书（工程区间传播）、2D Gaussian 与 2D Ising 端到端实验、混合精度与误差传播实验套件，以及跨后端 golden 哈希验证。它**不是**完整的“已认证”统计库，不含形式化证明或外部参考实现系统对拍；区间认证证书是工程区间传播，不是机器检查证明或统计收敛证明；非对称 MH 覆盖具体实现与固定配置，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证。
 
 ## 📁 项目结构
 
@@ -138,8 +138,8 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 | `chain/` | `Chains`、`ChainMetadata`、扁平化布局、规范二进制序列化、`bitwise_equal`、链哈希与测试 |
 | `kernel/` | `ProposalStrategy`/`RandomWalkProposal`/`run_mh`、`AsymmetricProposalStrategy`/`AsymmetricRandomWalkProposal`/`run_mh_asymmetric`、`GibbsSampler`/`run_gibbs(_observed)`、`KernelError` 与测试 |
 | `diag/` | split R-hat、Geyer initial positive sequence ESS、MCSE、`DiagnosticReport`、`DiagnosticStatus`、区间认证 `CertifiedDiagnosticReport` / 三态证书与测试 |
-| `experiment/` | 2D Gaussian MH、2D Ising checkerboard Gibbs、`ExperimentResult`、golden 哈希与测试 |
-| `cmd/main/` | 最小可执行演示入口，`moon run cmd/main` |
+| `experiment/` | 2D Gaussian MH、2D Ising checkerboard Gibbs、`ExperimentResult`、混合精度与误差传播实验套件、golden 哈希与测试 |
+| `cmd/main/` | 最小可执行演示入口，`moon run cmd/main`；`moon run cmd/main -- experiment` 运行混合精度实验套件 |
 | `scripts/env.ps1` | 自动探测并激活 Visual Studio/MSVC 开发者环境，验证 `cl.exe` |
 | `scripts/verify.ps1` | 运行 `moon fmt --check`、`moon check --deny-warn` 与四后端测试矩阵 |
 | `docs/` | `architecture.md`（包依赖与数据流）、`verification-boundary.md`（已验证/未覆盖边界） |
@@ -196,6 +196,10 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 - 2D Ising Gibbs：`run_ising_gibbs(seed, n_chains, n_steps, burn_in, size, beta)` 使用 `IsingGibbs` 在 `size × size` 周期边界网格上做棋盘格 Gibbs 更新，哈密顿量 `H = -Σ s_i s_j`（单位耦合）；`ising_observables` 输出每格点磁化强度与能量。
 - 非法 `size < 2`、非有限或负 `beta` 返回 `KernelErrorInvalidConfiguration`；实验测试验证物理范围（磁化强度 `[-1, 1]`、能量 `[-2, 2]`）、序列化往返、诊断一致性与四后端 golden 哈希。
 - 非对称 MH 跨后端 golden 测试：`AsymmetricRandomWalkProposal(2, 1.0, 1.3)`、seed=2028、8 chains、4000 steps、burn-in 500 在 2D Gaussian 目标上断言固定链哈希与诊断哈希；代表具体实现与固定配置的回归基线，不是任意非对称提议的收敛证明。
+- **混合精度与误差传播实验套件**：新增 `PrecisionMode`（`f64` / `sim_f32` / `sim_f16`）、`MixedPrecisionConfig`、`MixedPrecisionRecord` 与 `run_mixed_precision_record` / `run_mixed_precision_suite`；覆盖 2D Gaussian MH 与 2D Ising Gibbs，入口为 `moon run cmd/main -- experiment`。
+- `PrecisionSimF32` / `PrecisionSimF16` 是纯 MoonBit 整数位操作实现的确定性软件降低精度模拟：将 double 尾数舍入到 24/11 位有效位（round-to-nearest-even，保留符号与 Double 指数范围，保留 ±0/±Inf，NaN 规范化为单一 quiet NaN），不依赖平台 `Float` 或 `libm`；量化作用于 Gaussian MH 的提议状态与目标对数密度、Ising Gibbs 的条件概率 `p_plus` 与观测值，RNG 整数流不变。
+- 每条记录稳定序列化为 `MPX1` 规范文本（seed/model/kernel/precision/n_chains/n_steps/burn_in/模型参数/接受率口径/接受率/链哈希/诊断哈希/三态证书状态与原因/每参数点估计、区间上下界、`ess_conservative` 与 `r_hat/ess/mcse` 区间覆盖标记），支持 `to_text` / `from_text` 往返、损坏输入拒绝与 FNV-1a `text_hash`。
+- 边界说明：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖率只表达点估计与区间包的工程包含关系，ESS 保守时只检查下界侧；本 Issue 未做 Python/SciPy 等外部参考实现对拍。
 
 **工程与 CI**
 
@@ -215,11 +219,11 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 - [x] 结构化 split R-hat / ESS / MCSE 诊断与 `DiagnosticStatus` 分类。
 - [x] 区间认证诊断与三态证书（`Proven` / `Undecidable` / `Failed`），含 R-hat/MCSE 区间传播、ESS 保守界和证书哈希/序列化。
 - [x] 2D Gaussian MH 与 2D Ising checkerboard Gibbs 端到端实验。
+- [x] 混合精度与跨后端误差传播实验套件（`f64` / 软件模拟 `sim_f32` / `sim_f16` + `diagnose_certified` 区间与覆盖标记、规范文本序列化与 golden 哈希）。
 - [x] 四后端 golden 哈希测试、Windows MSVC 激活脚本、跨后端验证脚本与 CI 矩阵定义。
 
 ### 计划中 / 未实现
 
-- [ ] 跨后端与混合精度误差传播实验（`detmath-f64` / 低精度 / `interval-certified` × 2D Gaussian / 2D Ising）。
 - [ ] 与 Stan / ArviZ / SciPy / coda / MCMCChains.jl 等参考实现系统对拍。
 - [ ] 自适应 MH、HMC / NUTS、并行回火、slice sampling。
 - [ ] Wasm / Agent 沙箱接口、资源配额与权限策略。
@@ -233,12 +237,12 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 
 | 后端 | 命令 | 结果 | 说明 |
 | --- | --- | --- | --- |
-| `wasm` | `moon test --target wasm --deny-warn` | **53 passed / 0 failed** | 默认 `preferred_target` |
-| `wasm-gc` | `moon test --target wasm-gc --deny-warn` | **53 passed / 0 failed** | 三后端一致 |
-| `js` | `moon test --target js --deny-warn` | **53 passed / 0 failed** | 三后端一致 |
-| `native` | `moon test --target native --deny-warn` | **待本地手动验证** | 本次新增 6 个 kernel 与 1 个 experiment 非对称测试；需经 `scripts/env.ps1` 激活 MSVC 后运行 |
+| `wasm` | `moon test --target wasm --deny-warn` | **59 passed / 0 failed** | 默认 `preferred_target` |
+| `wasm-gc` | `moon test --target wasm-gc --deny-warn` | **59 passed / 0 failed** | 三后端一致 |
+| `js` | `moon test --target js --deny-warn` | **59 passed / 0 failed** | 三后端一致 |
+| `native` | `moon test --target native --deny-warn` | **待本地手动验证** | 本次新增 6 个混合精度实验测试；需经 `scripts/env.ps1` 激活 MSVC 后运行 |
 
-wasm / wasm-gc / js 三后端各 **53 passed / 0 failed**；native 待按下方命令手动验证后补全四后端矩阵。默认后端 `moon test --deny-warn` 为 **53 passed / 0 failed**。
+wasm / wasm-gc / js 三后端各 **59 passed / 0 failed**；native 待按下方命令手动验证后补全四后端矩阵。默认后端 `moon test --deny-warn` 为 **59 passed / 0 failed**。
 
 ### 跨后端 golden 事实
 
@@ -250,19 +254,30 @@ wasm / wasm-gc / js 三后端各 **53 passed / 0 failed**；native 待按下方�
 | 2D Ising Gibbs | seed=4242, 8 chains, 1600 steps, burn-in 300, 6×6, beta=0.3 | `trusted` | `212066465830092346` | `5110848853310869545` |
 | 2D Gaussian 非对称 MH | `AsymmetricRandomWalkProposal(2, 1.0, 1.3)`, seed=2028, 8 chains, 4000 steps, burn-in 500 | `trusted` | `9291129376794550844` | `6725679070547777551` |
 
+混合精度实验套件固定配置 golden（`experiment/mixed_precision_test.mbt` 硬编码断言；wasm / wasm-gc / js 实测一致，native 待手动验证）：
+
+| 实验 | 配置 | 接受率 | 链哈希 | 诊断哈希 | 规范文本哈希 |
+| --- | --- | --- | --- | --- | --- |
+| 2D Gaussian MH (`f64`) | seed=2024, 4 chains, 250 steps, burn-in 50, scale=1.1 | 0.691 | `3271762360128511071` | `16021490037239663410` | `15796413333811559112` |
+| 2D Gaussian MH (`sim_f32`) | 同上 | 0.691 | `12973448680154756919` | `9957446642210064736` | `8651756802725718817` |
+| 2D Gaussian MH (`sim_f16`) | 同上 | 0.683 | `3084304418068579363` | `14152146442073386685` | `17596946203380213701` |
+| 2D Ising Gibbs (`f64`) | seed=4242, 4 chains, 120 steps, burn-in 20, size=4, beta=0.3 | 1.0 | `11686785285317667368` | `1908322809518593718` | `5808180413276893721` |
+| 2D Ising Gibbs (`sim_f32`) | 同上 | 1.0 | `11686785285317667368` | `1908322809518593718` | `9737852687081990184` |
+| 2D Ising Gibbs (`sim_f16`) | 同上 | 1.0 | `17711974131914019600` | `1758650542852721483` | `15696329193810843312` |
+
 本地实测环境：
 
 - OS：Windows 11（NT 10.0.26200.0），x64。
 - 工具链：MoonBit `0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）。
 - C 编译器：MSVC `14.44.35207`，Windows SDK `10.0.26100.0`，`cl.exe` `19.44.35230`。
 
-诚实说明：M0 **尚未**与 Stan、ArviZ、SciPy 等参考实现做系统数值对照；当前跨后端一致性来自跨后端 golden 哈希、规范序列化往返与内部测试（本次新增非对称 MH 实验已在 wasm/wasm-gc/js 实测一致，native 待手动验证），外部数值对照列入 Roadmap。非对称 MH 当前只覆盖具体非对称提议实现，不代表任意提议下的收敛/遍历性证明。
+诚实说明：M0 **尚未**与 Stan、ArviZ、SciPy 等参考实现做系统数值对照；当前跨后端一致性来自跨后端 golden 哈希、规范序列化往返与内部测试（非对称 MH 与混合精度实验已在 wasm/wasm-gc/js 实测一致，native 待手动验证），外部数值对照列入 Roadmap。非对称 MH 当前只覆盖具体非对称提议实现，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明。
 
 ## 🧪 测试 & CI
 
 ### 当前验证基线
 
-`moon fmt --check`、`moon check --deny-warn`、`moon test --deny-warn` 与 wasm/wasm-gc/js 三后端 **53/53** 通过；native 与 `pwsh -File .\scripts\verify.ps1` 待按下方命令本地手动验证。
+`moon fmt --check`、`moon check --deny-warn`、`moon test --deny-warn` 与 wasm/wasm-gc/js 三后端 **59/59** 通过；native 与 `pwsh -File .\scripts\verify.ps1` 待按下方命令本地手动验证。
 
 | 包 | 测试数 | 覆盖重点 |
 | --- | --- | --- |
@@ -272,7 +287,7 @@ wasm / wasm-gc / js 三后端各 **53 passed / 0 failed**；native 待按下方�
 | `chain` | 5 | 维度与索引、元数据、形状校验、`bitwise_equal`、序列化往返与损坏输入 |
 | `kernel` | 9 | 对称 MH 与 Gibbs 原测试 + 非对称提议解析密度、确定性/复现性、接受/拒绝与密度比修正、边界状态与错误路径 |
 | `diag` | 15 | 原 6 项点估计诊断 + 区间认证三态证书、ESS 保守界、阈值边界、证书序列化/哈希与损坏输入拒绝 |
-| `experiment` | 6 | 两个端到端实验、物理范围、golden 哈希、序列化往返、非法参数、非对称 MH 跨后端 golden 哈希 |
+| `experiment` | 12 | 两个端到端实验、物理范围、golden 哈希、序列化往返、非法参数、非对称 MH golden、混合精度量化确定性、覆盖关系、规范文本往返/损坏拒绝与套件 golden |
 
 ### GitHub Actions 工作流
 
@@ -297,6 +312,7 @@ moon test --target js --deny-warn
 moon test --target native --deny-warn
 pwsh -File .\scripts\verify.ps1
 moon run cmd/main
+moon run cmd/main -- experiment
 ```
 
 ## 🎯 定位与价值
@@ -309,8 +325,8 @@ moon run cmd/main
 ## 🛡️ 验证边界摘要
 
 - **已证明**：无。M0 不包含 Lean、Coq、Isabelle、Why3、SAW、SMT 或其他形式化证明工件。
-- **已测试**：53 项单元测试与跨后端集成测试、wasm/wasm-gc/js 三后端 53/53 通过（native 与 verify.ps1 待手动验证）、跨后端 golden 哈希（含非对称 MH）、区间证书序列化往返、诊断状态分类、非法输入拒绝。
-- **未覆盖**：形式化正确性、统计收敛保证、所有目标分布与参数设置、安全沙箱、全部编译器与硬件组合。`detmath` 的误差界是工程界而非机器检查证明；R-hat/ESS/MCSE 是点估计，区间认证三态证书只是工程区间包络与既有阈值的分类，均非统计证书或机器检查证明；ESS 在 Geyer pair 区间跨零时使用保守截断界并标注 `ess_conservative = true`；非对称 MH 仅覆盖具体非对称均匀随机游走实现，不代表任意提议下的收敛/遍历性证明；xoshiro256** 是非密码学 PRNG。
+- **已测试**：59 项单元测试与跨后端集成测试、wasm/wasm-gc/js 三后端 59/59 通过（native 与 verify.ps1 待手动验证）、跨后端 golden 哈希（含非对称 MH 与混合精度套件）、规范文本序列化往返、区间证书与覆盖关系、诊断状态分类、非法输入拒绝。
+- **未覆盖**：形式化正确性、统计收敛保证、所有目标分布与参数设置、安全沙箱、全部编译器与硬件组合。`detmath` 的误差界是工程界而非机器检查证明；R-hat/ESS/MCSE 是点估计，区间认证三态证书只是工程区间包络与既有阈值的分类，均非统计证书或机器检查证明；ESS 在 Geyer pair 区间跨零时使用保守截断界并标注 `ess_conservative = true`；非对称 MH 仅覆盖具体非对称均匀随机游走实现，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；xoshiro256** 是非密码学 PRNG。
 
 详细边界、已知风险与复现方式见 [docs/verification-boundary.md](docs/verification-boundary.md)，包依赖、数据布局与算法说明见 [docs/architecture.md](docs/architecture.md)。
 

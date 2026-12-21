@@ -3,19 +3,38 @@ package "hp0200/moonbit-mcmc-certified/experiment"
 
 import {
   "hp0200/moonbit-mcmc-certified/chain",
+  "hp0200/moonbit-mcmc-certified/detmath",
   "hp0200/moonbit-mcmc-certified/diag",
   "hp0200/moonbit-mcmc-certified/kernel",
   "hp0200/moonbit-mcmc-certified/rng",
 }
 
 // Values
+pub fn ess_interval_coverage(Double, @detmath.Interval?, Bool) -> IntervalCoverage
+
 pub fn gaussian_2d_log_density(FixedArray[Double]) -> Double
 
+pub fn interval_coverage(Double, @detmath.Interval?) -> IntervalCoverage
+
 pub fn ising_observables(FixedArray[Double], Int32) -> FixedArray[Double]
+
+pub fn mixed_precision_suite_configs() -> Array[MixedPrecisionConfig]
+
+pub fn mixed_precision_suite_text() -> Result[String, @kernel.KernelError]
+
+pub fn mixed_precision_text_hash(String) -> UInt64
+
+pub fn quantize_precision(Double, PrecisionMode) -> Double
+
+pub fn render_mixed_precision_suite(Array[MixedPrecisionRecord]) -> String
 
 pub fn run_gaussian_mh(UInt64, Int32, Int32, Int32) -> Result[ExperimentResult, @kernel.KernelError]
 
 pub fn run_ising_gibbs(UInt64, Int32, Int32, Int32, Int32, Double) -> Result[ExperimentResult, @kernel.KernelError]
+
+pub fn run_mixed_precision_record(MixedPrecisionConfig) -> Result[MixedPrecisionRecord, @kernel.KernelError]
+
+pub fn run_mixed_precision_suite() -> Result[Array[MixedPrecisionRecord], @kernel.KernelError]
 
 // Errors
 
@@ -29,6 +48,13 @@ pub fn ExperimentResult::diagnostic_hash(Self) -> UInt64
 pub fn ExperimentResult::is_trusted(Self) -> Bool
 pub fn ExperimentResult::report(Self) -> @diag.DiagnosticReport
 
+pub(all) enum IntervalCoverage {
+  CoverageInside
+  CoverageOutside
+  CoverageUnavailable
+}
+pub fn IntervalCoverage::label(Self) -> String
+
 pub struct IsingGibbs {
   // private fields
 }
@@ -36,6 +62,68 @@ pub fn IsingGibbs::beta(Self) -> Double
 pub fn IsingGibbs::new(Int32, Double) -> Self
 pub fn IsingGibbs::size(Self) -> Int32
 pub impl @kernel.GibbsSampler for IsingGibbs
+
+pub struct MixedPrecisionConfig {
+  // private fields
+}
+pub fn MixedPrecisionConfig::beta(Self) -> Double
+pub fn MixedPrecisionConfig::burn_in(Self) -> Int32
+pub fn MixedPrecisionConfig::gaussian(UInt64, PrecisionMode, Int32, Int32, Int32, Double) -> Self
+pub fn MixedPrecisionConfig::ising(UInt64, PrecisionMode, Int32, Int32, Int32, Int32, Double) -> Self
+pub fn MixedPrecisionConfig::model(Self) -> MixedPrecisionModel
+pub fn MixedPrecisionConfig::n_chains(Self) -> Int32
+pub fn MixedPrecisionConfig::n_steps(Self) -> Int32
+pub fn MixedPrecisionConfig::precision(Self) -> PrecisionMode
+pub fn MixedPrecisionConfig::proposal_scale(Self) -> Double
+pub fn MixedPrecisionConfig::seed(Self) -> UInt64
+pub fn MixedPrecisionConfig::size(Self) -> Int32
+
+pub(all) enum MixedPrecisionModel {
+  Gaussian2DMH
+  Ising2DGibbs
+}
+pub fn MixedPrecisionModel::kernel_label(Self) -> String
+pub fn MixedPrecisionModel::label(Self) -> String
+
+pub struct MixedPrecisionParameterRecord {
+  // private fields
+}
+pub fn MixedPrecisionParameterRecord::certificate_reason(Self) -> String
+pub fn MixedPrecisionParameterRecord::certificate_status(Self) -> String
+pub fn MixedPrecisionParameterRecord::ess(Self) -> Double
+pub fn MixedPrecisionParameterRecord::ess_conservative(Self) -> Bool
+pub fn MixedPrecisionParameterRecord::ess_coverage(Self) -> IntervalCoverage
+pub fn MixedPrecisionParameterRecord::ess_interval(Self) -> @detmath.Interval?
+pub fn MixedPrecisionParameterRecord::mcse(Self) -> Double
+pub fn MixedPrecisionParameterRecord::mcse_coverage(Self) -> IntervalCoverage
+pub fn MixedPrecisionParameterRecord::mcse_interval(Self) -> @detmath.Interval?
+pub fn MixedPrecisionParameterRecord::r_hat(Self) -> Double
+pub fn MixedPrecisionParameterRecord::r_hat_coverage(Self) -> IntervalCoverage
+pub fn MixedPrecisionParameterRecord::r_hat_interval(Self) -> @detmath.Interval?
+pub fn MixedPrecisionParameterRecord::underlying_status(Self) -> String
+
+pub struct MixedPrecisionRecord {
+  // private fields
+}
+pub fn MixedPrecisionRecord::acceptance_rate(Self) -> Double
+pub fn MixedPrecisionRecord::chain_hash(Self) -> UInt64
+pub fn MixedPrecisionRecord::config(Self) -> MixedPrecisionConfig
+pub fn MixedPrecisionRecord::diagnostic_hash(Self) -> UInt64
+pub fn MixedPrecisionRecord::from_text(String) -> Self?
+pub fn MixedPrecisionRecord::n_params(Self) -> Int32
+pub fn MixedPrecisionRecord::overall_certificate_reason(Self) -> String
+pub fn MixedPrecisionRecord::overall_certificate_status(Self) -> String
+pub fn MixedPrecisionRecord::parameter(Self, Int32) -> MixedPrecisionParameterRecord
+pub fn MixedPrecisionRecord::text_hash(Self) -> UInt64
+pub fn MixedPrecisionRecord::to_text(Self) -> String
+pub fn MixedPrecisionRecord::underlying_overall_status(Self) -> String
+
+pub(all) enum PrecisionMode {
+  PrecisionF64
+  PrecisionSimF32
+  PrecisionSimF16
+}
+pub fn PrecisionMode::label(Self) -> String
 
 // Type aliases
 

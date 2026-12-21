@@ -3,6 +3,7 @@ import {
   "hp0200/moonbit-mcmc-certified/detmath",
   "hp0200/moonbit-mcmc-certified/diag",
   "hp0200/moonbit-mcmc-certified/kernel",
+  "hp0200/moonbit-mcmc-certified/rng",
 }
 
 import {

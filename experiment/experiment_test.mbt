@@ -103,3 +103,22 @@ test "invalid experiment configuration is rejected" {
   let bad_beta = @experiment.run_ising_gibbs(1UL, 2, 10, 0, 4, -0.1)
   assert_true(bad_beta is Err(@kernel.KernelErrorInvalidConfiguration))
 }
+
+///|
+test "cross-backend golden hashes for asymmetric proposal MH" {
+  let proposal = @kernel.AsymmetricRandomWalkProposal::new(2, 1.0, 1.3)
+  let initial = FixedArray::from_array([0.0, 0.0])
+  let chains = match
+    @kernel.run_mh_asymmetric(
+      proposal, @experiment.gaussian_2d_log_density, 2, initial, 8, 4000, 500, 2028UL,
+      "gaussian-2d-asymmetric",
+    ) {
+    Ok(value) => value
+    Err(_) => fail("asymmetric experiment must succeed")
+  }
+  let report = @diag.diagnose(chains)
+  assert_true(report.is_trusted())
+  assert_eq(report.overall_status().label(), "trusted")
+  assert_eq(chains.hash(), 9291129376794550844UL)
+  assert_eq(report.hash(), 6725679070547777551UL)
+}

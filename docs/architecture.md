@@ -72,8 +72,9 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 ### 4.1 Metropolis-Hastings
 
 - 策略 trait：`ProposalStrategy::propose(Self, FixedArray[Double], Rng) -> FixedArray[Double]`。
-- 当前仅覆盖对称提议（`q(x'|x) = q(x|x')`），接受率使用 `log_alpha = log_target(x') - log_target(x)`；`log_alpha < 0` 时通过 `u < det_exp(log_alpha)` 判定，从而不调用平台 `exp`。
-- 参考实现：`RandomWalkProposal` 在 `[-scale, +scale]^dim` 上做独立均匀增量。
+- 对称路径（`run_mh`）：接受率使用 `log_alpha = log_target(x') - log_target(x)`；`log_alpha < 0` 时通过 `u < det_exp(log_alpha)` 判定，从而不调用平台 `exp`。参考实现 `RandomWalkProposal` 在 `[-scale, +scale]^dim` 上做独立均匀增量。
+- 非对称路径（`AsymmetricProposalStrategy` + `run_mh_asymmetric`）：trait 提供 `propose`、`log_q(from, to)` 与 `validate`；每次提议分别计算 `log_q(current, proposed)` 与 `log_q(proposed, current)`，接受率按 `alpha = min(1, exp(log_target(proposed) - log_target(current) + log_q_reverse - log_q_forward))` 使用 `det_exp` / `det_log` 实现，不调用平台 `libm`。`log_q` 允许 `-infinity`（零密度并拒绝提议），NaN / `+infinity` 返回 `KernelErrorInvalidProposalDensity`；目标对数密度仍允许 `-infinity` 并拒绝 NaN / `+infinity`（`KernelErrorNonFiniteTarget`）；`validate` 为 false 或维度/参数/初始状态非法时返回 `KernelErrorInvalidConfiguration` / `KernelErrorDimensionMismatch` 等错误。种子派生、burn-in、状态有限性检查与链存储与 `run_mh` 一致，`ChainMetadata.kernel_name` 为 `asymmetric-metropolis-hastings`。
+- 具体非对称实现：`AsymmetricRandomWalkProposal(dim, left_scale, right_scale)` 每维在 `[-left_scale, +right_scale]` 上均匀增量，解析 `log_q = -dim * det_log(left_scale + right_scale)`（support 内）或 `-infinity`（support 外）；支持 `left_scale != right_scale`，非正/非有限尺度或溢出参数校验失败。当前只覆盖具体非对称提议实现，不代表任意提议下的收敛/遍历性证明。
 - 目标对数密度允许 `-infinity`（零密度），拒绝 NaN 与 `+infinity`。
 
 ### 4.2 Gibbs
@@ -102,12 +103,12 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 | 2D Gaussian MH | `RandomWalkProposal(2, 1.1)` | 均值 `(0.5, -1.0)`、单位方差各向同性高斯 | 坐标 `x0, x1` |
 | 2D Ising Gibbs | `IsingGibbs(6, 0.3)` | `6×6` 周期边界 Ising，`H = -Σ s_i s_j`，`β = 0.3` | 每格点磁化强度、每格点能量 |
 
-`ExperimentResult` 同时保存链、诊断报告、链哈希与诊断哈希，便于跨后端比较与序列化验证。
+`ExperimentResult` 同时保存链、诊断报告、链哈希与诊断哈希，便于跨后端比较与序列化验证。跨后端 golden 测试还直接通过 `run_mh_asymmetric` 使用 `AsymmetricRandomWalkProposal(2, 1.0, 1.3)`（seed=2028, 8 chains, 4000 steps, burn-in 500）在 2D Gaussian 目标上断言链哈希 `9291129376794550844` 与诊断哈希 `6725679070547777551`（`trusted`）；该基线只覆盖该具体提议与配置，不是任意提议的收敛证明。
 
 ## 7. M1+ 扩展路线（规划，未实现）
 
 - 形式化验证边界：为确定性数学内核与区间外扩提供独立证明工件或机器检查证书。
 - 诊断增强：rank-normalized split-R-hat、Pareto-smoothed IS、与 Stan/ArviZ 的对照测试与覆盖保证研究。
-- 采样器扩展：非对称/自适应 MH、HMC/NUTS、并行回火、离散模型与分层模型。
+- 采样器扩展：自适应 MH、HMC/NUTS、并行回火、离散模型与分层模型；更多非对称提议族与理论分析仍属后续扩展。
 - 平台与工具链：Linux/macOS native 的 bit-exact 验证矩阵、更多 MoonBit 版本兼容测试。
 - Wasm / Agent 沙箱：资源限制、能力策略与可审计执行日志。

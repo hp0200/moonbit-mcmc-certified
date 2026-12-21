@@ -105,6 +105,14 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 
 `ExperimentResult` 同时保存链、诊断报告、链哈希与诊断哈希，便于跨后端比较与序列化验证。跨后端 golden 测试还直接通过 `run_mh_asymmetric` 使用 `AsymmetricRandomWalkProposal(2, 1.0, 1.3)`（seed=2028, 8 chains, 4000 steps, burn-in 500）在 2D Gaussian 目标上断言链哈希 `9291129376794550844` 与诊断哈希 `6725679070547777551`（`trusted`）；该基线只覆盖该具体提议与配置，不是任意提议的收敛证明。
 
+### 6.1 混合精度与误差传播实验套件
+
+- 精度模式：`PrecisionMode` 包含 `PrecisionF64`（基线，恒等映射）、`PrecisionSimF32`（尾数保留 24 位有效位）与 `PrecisionSimF16`（尾数保留 11 位有效位）。后两者是纯 MoonBit 整数位操作的确定性软件降低精度模拟：round-to-nearest-even、保留符号与 Double 指数范围，保留 ±0/±Inf，NaN 规范化为单一 quiet NaN；不使用平台 `Float` 运算或 `libm`。
+- 量化作用点：2D Gaussian MH 对提议状态与目标对数密度做量化；2D Ising Gibbs 对条件概率 `p_plus` 与记录的磁化强度/能量观测值做量化；`rng` 整数流与每链种子派生不变。基线 `PrecisionF64` 的链哈希/诊断哈希与既有 `run_gaussian_mh` / `run_ising_gibbs` 对齐。
+- 记录与证书：`MixedPrecisionRecord` 保存配置元数据（seed、model、kernel、precision、n_chains、n_steps、burn_in、模型参数、接受率口径）、接受率（MH 为 post-burn-in 提议接受比例；Gibbs sweep 固定记 1.0）、链哈希、诊断哈希、`diagnose` 点估计与 `diagnose_certified` 三态证书状态/原因/区间上下界/`ess_conservative`，以及每个参数的 `r_hat` / `ess` / `mcse` 区间覆盖标记（`inside` / `outside` / `unavailable`）。ESS 保守时只检查下界侧。
+- 序列化与入口：每条记录序列化为 `MPX1` 规范文本（所有 Double 与哈希按原始 IEEE-754 位模式的十六进制记录），支持 `to_text` / `from_text` 往返、损坏输入拒绝与 FNV-1a `text_hash`；`moon run cmd/main -- experiment` 运行固定 6 配置套件并输出规范文本，`moon run cmd/main` 默认输出保持兼容。
+- 边界：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖标记只表达点估计与工程区间包的包含关系，不构成统计收敛证明；未进行 Python/SciPy 等外部参考实现对拍。
+
 ## 7. M1+ 扩展路线（规划，未实现）
 
 - 形式化验证边界：为确定性数学内核与区间外扩提供独立证明工件或机器检查证书。

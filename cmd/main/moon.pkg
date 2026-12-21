@@ -1,5 +1,6 @@
 import {
   "hp0200/moonbit-mcmc-certified/experiment",
+  "moonbitlang/core/env",
 }
 
 pkgtype(kind: "executable")

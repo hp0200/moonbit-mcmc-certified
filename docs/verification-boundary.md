@@ -27,13 +27,13 @@
 | --- | --- |
 | `moon fmt --check` | 通过 |
 | `moon check --deny-warn` | 通过（0 警告） |
-| `moon test --deny-warn` | **53 passed / 0 failed** |
-| `moon test --target wasm --deny-warn` | **53 passed / 0 failed** |
-| `moon test --target wasm-gc --deny-warn` | **53 passed / 0 failed** |
-| `moon test --target js --deny-warn` | **53 passed / 0 failed** |
-| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次非对称 MH 变更待手动验证（上一已记录基线 37 passed / 0 failed） |
+| `moon test --deny-warn` | **59 passed / 0 failed** |
+| `moon test --target wasm --deny-warn` | **59 passed / 0 failed** |
+| `moon test --target wasm-gc --deny-warn` | **59 passed / 0 failed** |
+| `moon test --target js --deny-warn` | **59 passed / 0 failed** |
+| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次混合精度实验变更待手动验证（上一已记录基线 37 passed / 0 failed） |
 
-说明：原有 46 个测试保留；新增 7 个非对称 MH 测试（`kernel` +6、`experiment` +1），wasm / wasm-gc / js 三后端实测 53 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
+说明：原有 53 个测试保留；新增 6 个混合精度实验测试（`experiment` +6），wasm / wasm-gc / js 三后端实测 59 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
 
 ### 2.2 分模块测试覆盖
 
@@ -44,7 +44,7 @@
 | `chain` | 维度与索引；元数据；非法形状拒绝；`bitwise_equal` 区分 `-0.0`/`+0.0` 与 NaN payload；规范二进制序列化往返；损坏输入拒绝 |
 | `kernel` | 对称随机游走 MH 复现性与 2D 高斯混合；自定义 `ProposalStrategy`；非法配置与非法目标拒绝；`GibbsSampler` 策略、observer 映射与复现性；非对称提议解析 `log_q`、前向/反向密度比接受与拒绝、确定性/复现性、`-0.0` 边界与配置/密度错误路径 |
 | `diag` | IID 链判为 `trusted`；链间偏移触发 `high_rhat`；常数链触发 `degenerate_variance`；强自相关触发 `low_ess`；样本不足与非有限值触发对应状态；报告哈希与逐位比较；`diagnose_certified` 三态证书：IID -> `Proven`，链间偏移/低 ESS/退化/样本不足/非有限值 -> 对应 `Failed` 原因，阈值边界与 ESS 保守界分类、证书序列化往返、损坏输入拒绝与固定 golden 哈希 |
-| `experiment` | 2D 高斯 MH 与 2D Ising Gibbs 同种子逐位复现；物理范围检查；序列化往返后诊断一致；非法参数拒绝；四后端 golden 哈希；非对称 MH 固定配置链哈希与诊断哈希 golden 回归 |
+| `experiment` | 2D 高斯 MH 与 2D Ising Gibbs 同种子逐位复现；物理范围检查；序列化往返后诊断一致；非法参数拒绝；四后端 golden 哈希；非对称 MH 固定配置链哈希与诊断哈希 golden 回归；混合精度量化确定性/特殊值/ties-to-even、规范文本往返与损坏拒绝、覆盖关系、固定配置 6 配置套件 golden 与精度差异可观测 |
 
 ### 2.3 跨后端 golden 事实
 
@@ -57,6 +57,19 @@
 | 2D Gaussian 非对称 MH | `AsymmetricRandomWalkProposal(2, 1.0, 1.3)`, seed=2028, 8 chains, 4000 steps, burn-in 500 | `9291129376794550844` | `6725679070547777551` |
 
 对应 `DiagnosticReport` 状态均为 `trusted`（阈值：R-hat ≤ 1.01 且 ESS ≥ 400；该分类是启发式标签，不是统计证书）。
+
+混合精度实验套件固定配置 golden（`experiment/mixed_precision_test.mbt` 硬编码断言；wasm / wasm-gc / js 三后端实测一致，native 待手动验证）：
+
+| 实验 | 精度模式 | 接受率 | 链哈希（FNV-1a 64） | 诊断哈希（FNV-1a 64） | 规范文本哈希（FNV-1a 64） |
+| --- | --- | --- | --- | --- | --- |
+| 2D Gaussian MH（seed=2024, 4 chains, 250 steps, burn-in 50, scale=1.1） | `f64` | 0.691 | `3271762360128511071` | `16021490037239663410` | `15796413333811559112` |
+| 同上 | `sim_f32` | 0.691 | `12973448680154756919` | `9957446642210064736` | `8651756802725718817` |
+| 同上 | `sim_f16` | 0.683 | `3084304418068579363` | `14152146442073386685` | `17596946203380213701` |
+| 2D Ising Gibbs（seed=4242, 4 chains, 120 steps, burn-in 20, size=4, beta=0.3） | `f64` | 1.0 | `11686785285317667368` | `1908322809518593718` | `5808180413276893721` |
+| 同上 | `sim_f32` | 1.0 | `11686785285317667368` | `1908322809518593718` | `9737852687081990184` |
+| 同上 | `sim_f16` | 1.0 | `17711974131914019600` | `1758650542852721483` | `15696329193810843312` |
+
+以上 6 条记录整体证书状态均为 `failed`（原因 `rhat_above_threshold`），所有参数的 R-hat/ESS/MCSE 点估计均落入对应工程区间（覆盖标记 `inside`，未出现保守 ESS）；输出同时记录区间上下界、原因码与覆盖标记。
 
 区间认证证书另有固定 golden 哈希，在 wasm / wasm-gc / js 三后端一致（`diag/certificate_test.mbt` 中硬编码断言）：
 
@@ -77,6 +90,9 @@
 - ESS 严格区间传播遇到 Geyer pair 区间跨越 0 时，改用保守截断界计算 `ess_interval` 并设置 `ess_conservative = true`，原因码标记保守分支；该区间仍由外扩区间传播得到，不是普通 f64 点估计，不得把单侧保守下界当作双侧区间。无法建立有效包络时证书标记 `Undecidable` 并给出区间错误原因。
 - MCSE 区间由 `var_hat` 区间与 ESS 区间经 `Interval::div` / `Interval::sqrt` 传播；MCSE 只报告上下界，不引入新的通过/失败阈值。区间跨零、定义域或非有限区间分别以 `interval_division_by_zero` / `interval_domain_error` / `interval_non_finite` 等原因处理。
 - 证书的规范序列化（`CERT` v1）与 `hash` 只保证确定性编码与位级比较，不构成对证书数值含义的独立背书；严格边界和后续形式化证明仍属未覆盖范围。
+- 混合精度实验的 `PrecisionSimF32` / `PrecisionSimF16` 是纯 MoonBit 整数位操作对 Double 有效位舍入的确定性软件模拟（round-to-nearest-even，保留符号与 Double 指数范围、±0/±Inf，NaN 规范化），不是硬件 f16/f32 运算或硬件认证。
+- 混合精度实验的区间上下界与覆盖标记直接复用 `diagnose_certified` 工程区间；区间界为工程区间，不是形式化证明；`inside` / `outside` / `unavailable` 只表示点估计与工程区间包的包含关系（ESS 保守时仅检查下界侧），不代表统计收敛或外部参考实现误差认证。
+- 未进行 Python / SciPy 等外部参考实现对拍，不将未运行的外部数据混入实验输出或 golden 结果。
 
 ### 3.2 统计诊断
 
@@ -91,6 +107,7 @@
 - 编译器若启用 FMA 收缩或改变浮点优化假设，可能改变最低位；测试中的 golden 哈希会暴露回归，但这不是对任意工具链的证明。
 - JS 后端的浮点语义依赖宿主引擎对 IEEE-754 double 的实现；未测试所有浏览器/Node 版本。
 - 非对称 MH 新 golden 仅在 wasm / wasm-gc / js 三后端实测一致；native 与 Windows MSVC 组合需按复现命令手动验证。
+- 混合精度套件 golden 仅在 wasm / wasm-gc / js 三后端实测一致；native、硬件 f16/f32 或平台 `Float` 行为未验证，软件模拟不等价于硬件低精度运算。
 
 ### 3.4 随机数与安全
 
@@ -101,7 +118,7 @@
 
 - 已实现对称随机游走 MH、具体非对称均匀随机游走 MH（`AsymmetricRandomWalkProposal` + `run_mh_asymmetric`）与 Gibbs 策略接口；自适应 MH、HMC/NUTS、并行回火、slice sampling 等未实现。当前只覆盖具体非对称提议实现，不代表任意提议下的收敛/遍历性证明。
 - 非对称提议密度定义域边界：`AsymmetricRandomWalkProposal::log_q` 仅在增量位于 `[-left_scale, +right_scale]` 且输入有限时返回有限对数密度，support 外返回 `-infinity`（零密度）；NaN / `+infinity` 提议密度被内核拒绝为 `KernelErrorInvalidProposalDensity`；未验证任意自定义提议的密度归一化、详细平衡或理论遍历性。
-- 端到端实验仅覆盖 2D 各向同性高斯与 6×6 2D Ising（周期边界）；非对称 MH golden 仅覆盖固定提议与固定配置；未覆盖真实高维后验、分层模型、离散-连续混合模型。
+- 端到端实验仅覆盖 2D 各向同性高斯与 6×6 2D Ising（周期边界）；非对称 MH golden 仅覆盖固定提议与固定配置；混合精度套件只覆盖 2D Gaussian MH 与 2D Ising Gibbs 的固定精度模拟配置，未覆盖真实硬件低精度、向量化或任意模型；未覆盖真实高维后验、分层模型、离散-连续混合模型。
 
 ### 3.6 序列化与沙箱
 
@@ -114,6 +131,8 @@
 ```powershell
 # 格式、检查与四后端测试（Windows 自动激活 MSVC）
 pwsh -File .\scripts\verify.ps1
+# 运行混合精度实验套件（规范文本输出）
+moon run cmd/main -- experiment
 ```
 
 本次区间证书变更的本地三后端验证与 native 手动验证命令：

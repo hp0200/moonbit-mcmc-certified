@@ -3,10 +3,13 @@ package "hp0200/moonbit-mcmc-certified/diag"
 
 import {
   "hp0200/moonbit-mcmc-certified/chain",
+  "hp0200/moonbit-mcmc-certified/detmath",
 }
 
 // Values
 pub fn diagnose(@chain.Chains) -> DiagnosticReport
+
+pub fn diagnose_certified(@chain.Chains) -> CertifiedDiagnosticReport
 
 pub fn ess_trust_threshold() -> Double
 
@@ -15,6 +18,48 @@ pub fn r_hat_trust_threshold() -> Double
 // Errors
 
 // Types and methods
+pub(all) enum CertificateReason {
+  WithinThreshold
+  WithinThresholdConservativeEss
+  RhatAboveThreshold
+  EssBelowThreshold
+  EssBelowThresholdConservativeEss
+  RhatIntervalCrossesThreshold
+  EssIntervalCrossesThreshold
+  EssIntervalCrossesThresholdConservativeEss
+  InsufficientSamples
+  NonFiniteInput
+  DegenerateVariance
+  IntervalDivisionByZero
+  IntervalDomainError
+  IntervalNonFinite
+}
+pub fn CertificateReason::label(Self) -> String
+
+pub(all) enum CertificateStatus {
+  Proven
+  Undecidable
+  Failed
+}
+pub fn CertificateStatus::label(Self) -> String
+
+pub struct CertifiedDiagnosticReport {
+  // private fields
+}
+pub fn CertifiedDiagnosticReport::bitwise_equal(Self, Self) -> Bool
+pub fn CertifiedDiagnosticReport::ess_threshold(Self) -> Double
+pub fn CertifiedDiagnosticReport::from_bytes(Bytes) -> Self?
+pub fn CertifiedDiagnosticReport::hash(Self) -> UInt64
+pub fn CertifiedDiagnosticReport::n_chains(Self) -> Int32
+pub fn CertifiedDiagnosticReport::n_params(Self) -> Int32
+pub fn CertifiedDiagnosticReport::n_steps(Self) -> Int32
+pub fn CertifiedDiagnosticReport::overall_reason(Self) -> CertificateReason
+pub fn CertifiedDiagnosticReport::overall_status(Self) -> CertificateStatus
+pub fn CertifiedDiagnosticReport::parameter(Self, Int32) -> ParameterCertificate
+pub fn CertifiedDiagnosticReport::r_hat_threshold(Self) -> Double
+pub fn CertifiedDiagnosticReport::to_bytes(Self) -> Bytes
+pub fn CertifiedDiagnosticReport::underlying_status(Self) -> DiagnosticStatus
+
 pub struct DiagnosticReport {
   // private fields
 }
@@ -43,6 +88,18 @@ pub(all) enum DiagnosticStatus {
 }
 pub fn DiagnosticStatus::is_trusted(Self) -> Bool
 pub fn DiagnosticStatus::label(Self) -> String
+
+pub struct ParameterCertificate {
+  // private fields
+}
+pub fn ParameterCertificate::bitwise_equal(Self, Self) -> Bool
+pub fn ParameterCertificate::ess_conservative(Self) -> Bool
+pub fn ParameterCertificate::ess_interval(Self) -> @detmath.Interval?
+pub fn ParameterCertificate::mcse_interval(Self) -> @detmath.Interval?
+pub fn ParameterCertificate::r_hat_interval(Self) -> @detmath.Interval?
+pub fn ParameterCertificate::reason(Self) -> CertificateReason
+pub fn ParameterCertificate::status(Self) -> CertificateStatus
+pub fn ParameterCertificate::underlying_status(Self) -> DiagnosticStatus
 
 pub struct ParameterDiagnostic {
   // private fields

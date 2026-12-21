@@ -84,6 +84,24 @@ fn main {
 - `@detmath.Interval::div`、`log`、`sqrt` 返回 `Result[Interval, IntervalError]`，错误为 `IntervalErrorDivisionByZero` 或 `IntervalErrorDomain`。
 - `DiagnosticReport` 提供 `overall_status()`、`status(param)`、`r_hat(param)`、`ess(param)`、`mcse(param)`、`bitwise_equal` 与 `hash`。`DiagnosticStatus` 的实际枚举值为 `DiagnosticTrusted`、`DiagnosticLowEss`、`DiagnosticHighRhat`、`DiagnosticDegenerateVariance`、`DiagnosticNonFinite`、`DiagnosticInsufficientSamples`，对应标签 `trusted`、`low_ess`、`high_rhat`、`degenerate_variance`、`non_finite`、`insufficient_samples`。
 - `is_trusted()` 只是 `overall_status() == DiagnosticTrusted` 的便捷判断，表示在启发式阈值下未触发红旗，不是统计证书。
+- `diagnose_certified(Chains) -> CertifiedDiagnosticReport` 基于 `detmath::Interval` 外扩传播 split R-hat、ESS 与 MCSE 的区间上下界，返回每参数的 `ParameterCertificate` 与整体三态证书 `CertificateStatus`（`Proven` / `Undecidable` / `Failed`）、`CertificateReason`、`underlying_status`（映射原 `diagnose` 的 `DiagnosticStatus`）；原 `diagnose` 与 `DiagnosticReport` 保持完全兼容。
+- `Proven` 要求 R-hat 区间上界 ≤ `1.01` 且 ESS 区间下界 ≥ `400.0`；`Failed` 覆盖 R-hat 区间下界 > `1.01`、ESS 区间上界 < `400.0` 及非有限值/样本不足/退化方差；`Undecidable` 覆盖区间跨阈值与无法建立有效包络。ESS 在 Geyer pair 区间跨零时使用保守截断界并标记 `ess_conservative = true`，MCSE 区间使用 `var_hat` 与 ESS 区间传播，不设新的 MCSE 阈值。
+- 证书提供规范 `to_bytes` / `from_bytes`（`CERT` 版本 1）、`bitwise_equal` 与 FNV-1a 64 位 `hash`；区间证书是工程区间传播，不是机器检查证明，也不是统计收敛证明。
+
+```moonbit nocheck
+///|
+fn inspect_certificate(chains : @chain.Chains) -> Unit {
+  let report = @diag.diagnose_certified(chains)
+  println(report.overall_status().label())
+  let cert = report.parameter(0)
+  println(cert.reason().label())
+  println(cert.ess_conservative())
+  match cert.r_hat_interval() {
+    Some(interval) => println("rhat=[\{interval.lo}, \{interval.hi}]")
+    None => println("rhat interval unavailable")
+  }
+}
+```
 
 ## ✨ 项目简介
 
@@ -107,7 +125,7 @@ fn main {
 
 ### 当前版本（0.1.0，M0 研究原型）
 
-M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链数据模型与规范序列化、最小随机游走 MH 与 Gibbs 接口、结构化 R-hat/ESS/MCSE 诊断、2D Gaussian 与 2D Ising 端到端实验，以及四后端 golden 哈希验证。它**不是**完整的“已认证”统计库，不含形式化证明、区间认证诊断证书或外部参考实现系统对拍。
+M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链数据模型与规范序列化、最小随机游走 MH 与 Gibbs 接口、结构化 R-hat/ESS/MCSE 诊断、区间认证诊断与三态证书（工程区间传播）、2D Gaussian 与 2D Ising 端到端实验，以及四后端 golden 哈希验证。它**不是**完整的“已认证”统计库，不含形式化证明或外部参考实现系统对拍；区间认证证书是工程区间传播，不是机器检查证明或统计收敛证明。
 
 ## 📁 项目结构
 
@@ -119,7 +137,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 | `detmath/` | 不调用平台 `libm` 的 `det_exp`/`det_log`/`det_sqrt`、`ApproxError`、`Interval` 外扩算术与测试 |
 | `chain/` | `Chains`、`ChainMetadata`、扁平化布局、规范二进制序列化、`bitwise_equal`、链哈希与测试 |
 | `kernel/` | `ProposalStrategy`/`RandomWalkProposal`/`run_mh`、`GibbsSampler`/`run_gibbs(_observed)`、`KernelError` 与测试 |
-| `diag/` | split R-hat、Geyer initial positive sequence ESS、MCSE、`DiagnosticReport`、`DiagnosticStatus` 与测试 |
+| `diag/` | split R-hat、Geyer initial positive sequence ESS、MCSE、`DiagnosticReport`、`DiagnosticStatus`、区间认证 `CertifiedDiagnosticReport` / 三态证书与测试 |
 | `experiment/` | 2D Gaussian MH、2D Ising checkerboard Gibbs、`ExperimentResult`、golden 哈希与测试 |
 | `cmd/main/` | 最小可执行演示入口，`moon run cmd/main` |
 | `scripts/env.ps1` | 自动探测并激活 Visual Studio/MSVC 开发者环境，验证 `cl.exe` |
@@ -167,6 +185,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 - 默认启发式阈值：R-hat ≤ `1.01`、ESS ≥ `400.0`；`DiagnosticStatus` 枚举包含 `DiagnosticTrusted`、`DiagnosticLowEss`、`DiagnosticHighRhat`、`DiagnosticDegenerateVariance`、`DiagnosticNonFinite`、`DiagnosticInsufficientSamples`，整体状态取所有参数中最严重者。
 - `DiagnosticReport` 保存维度、阈值、每个参数的 `r_hat`/`ess`/`mcse`/`status`，并提供 `bitwise_equal` 与确定性 `hash`；测试覆盖 IID 可信、链间偏移、常数链、低 ESS、样本不足、非有限值与报告哈希。
 - R-hat、ESS、MCSE 是有限样本点估计与启发式标签，不构成“链已收敛”的统计证明。
+- `DiagnosticReport` 的点估计与启发式状态保持不变；`CertifiedDiagnosticReport` 的三态证书仅分类区间包络与既有阈值的关系，`Proven` 不代表统计收敛证明，`Failed` 不是假设检验结论，`Undecidable` 也不代表发散。
 
 **端到端实验（`experiment`）**
 
@@ -189,12 +208,12 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 - [x] `Chains` 数据模型、`ChainMetadata`、规范二进制序列化、`bitwise_equal` 与链哈希。
 - [x] 最小对称随机游走 MH 与 Gibbs 接口及 observer 映射。
 - [x] 结构化 split R-hat / ESS / MCSE 诊断与 `DiagnosticStatus` 分类。
+- [x] 区间认证诊断与三态证书（`Proven` / `Undecidable` / `Failed`），含 R-hat/MCSE 区间传播、ESS 保守界和证书哈希/序列化。
 - [x] 2D Gaussian MH 与 2D Ising checkerboard Gibbs 端到端实验。
 - [x] 四后端 golden 哈希测试、Windows MSVC 激活脚本、跨后端验证脚本与 CI 矩阵定义。
 
 ### 计划中 / 未实现
 
-- [ ] 区间认证诊断与三态证书（`Proven` / `Undecidable` / `Failed`）。
 - [ ] 跨后端与混合精度误差传播实验（`detmath-f64` / 低精度 / `interval-certified` × 2D Gaussian / 2D Ising）。
 - [ ] 与 Stan / ArviZ / SciPy / coda / MCMCChains.jl 等参考实现系统对拍。
 - [ ] 非对称提议 MH、自适应 MH、HMC / NUTS、并行回火、slice sampling。
@@ -203,18 +222,18 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 
 ## 🚀 跨后端一致性与验证基线
 
-### 四后端测试结果
+### 跨后端测试结果
 
-以下结果来自本机实际运行（2026-12-18，Windows x64，MoonBit `0.1.20261207`）：
+以下结果来自本机实际运行（Windows x64，MoonBit `0.1.20261207`）：
 
 | 后端 | 命令 | 结果 | 说明 |
 | --- | --- | --- | --- |
-| `wasm` | `moon test --target wasm --deny-warn` | **37 passed / 0 failed** | 默认 `preferred_target` |
-| `wasm-gc` | `moon test --target wasm-gc --deny-warn` | **37 passed / 0 failed** | 四后端一致 |
-| `js` | `moon test --target js --deny-warn` | **37 passed / 0 failed** | 四后端一致 |
-| `native` | `moon test --target native --deny-warn` | **37 passed / 0 failed** | 经 `scripts/env.ps1` 激活 MSVC 后运行 |
+| `wasm` | `moon test --target wasm --deny-warn` | **46 passed / 0 failed** | 默认 `preferred_target` |
+| `wasm-gc` | `moon test --target wasm-gc --deny-warn` | **46 passed / 0 failed** | 三后端一致 |
+| `js` | `moon test --target js --deny-warn` | **46 passed / 0 failed** | 三后端一致 |
+| `native` | `moon test --target native --deny-warn` | **待本地手动验证** | 本次新增 9 个 diag 测试；需经 `scripts/env.ps1` 激活 MSVC 后运行 |
 
-上述矩阵合计 **148 次测试执行**，全部通过。默认后端 `moon test --deny-warn` 同样为 **37 passed / 0 failed**。
+wasm / wasm-gc / js 三后端各 **46 passed / 0 failed**；native 待按下方命令手动验证后补全四后端矩阵。默认后端 `moon test --deny-warn` 为 **46 passed / 0 failed**。
 
 ### 跨后端 golden 事实
 
@@ -237,7 +256,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 
 ### 当前验证基线
 
-`moon fmt --check`、`moon check --deny-warn`、四后端 37/37 通过；`pwsh -File .\scripts\verify.ps1` 完整流程在本地通过。
+`moon fmt --check`、`moon check --deny-warn`、`moon test --deny-warn` 与 wasm/wasm-gc/js 三后端 **46/46** 通过；native 与 `pwsh -File .\scripts\verify.ps1` 待按下方命令本地手动验证。
 
 | 包 | 测试数 | 覆盖重点 |
 | --- | --- | --- |
@@ -246,7 +265,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 | `detmath` | 10 | 精度与特殊值、逐位常量、`next_up`/`next_down`、区间外扩、定义域错误、误差描述符 |
 | `chain` | 5 | 维度与索引、元数据、形状校验、`bitwise_equal`、序列化往返与损坏输入 |
 | `kernel` | 3 | MH 复现性与高斯混合、自定义提议策略、Gibbs 与 observer 映射、非法配置 |
-| `diag` | 6 | IID 可信、高 R-hat、退化方差、低 ESS、样本不足/非有限、报告哈希与逐位比较 |
+| `diag` | 15 | 原 6 项点估计诊断 + 区间认证三态证书、ESS 保守界、阈值边界、证书序列化/哈希与损坏输入拒绝 |
 | `experiment` | 5 | 两个端到端实验、物理范围、golden 哈希、序列化往返、非法参数 |
 
 ### GitHub Actions 工作流
@@ -284,8 +303,8 @@ moon run cmd/main
 ## 🛡️ 验证边界摘要
 
 - **已证明**：无。M0 不包含 Lean、Coq、Isabelle、Why3、SAW、SMT 或其他形式化证明工件。
-- **已测试**：37 项单元测试与跨后端集成测试、四后端 37/37 通过、跨后端 golden 哈希、序列化往返、诊断状态分类、非法输入拒绝。
-- **未覆盖**：形式化正确性、统计收敛保证、所有目标分布与参数设置、安全沙箱、全部编译器与硬件组合。`detmath` 的误差界是工程界而非机器检查证明；R-hat/ESS/MCSE 是点估计而非统计证书；xoshiro256** 是非密码学 PRNG。
+- **已测试**：46 项单元测试与跨后端集成测试、wasm/wasm-gc/js 三后端 46/46 通过（native 与 verify.ps1 待手动验证）、跨后端 golden 哈希、区间证书序列化往返、诊断状态分类、非法输入拒绝。
+- **未覆盖**：形式化正确性、统计收敛保证、所有目标分布与参数设置、安全沙箱、全部编译器与硬件组合。`detmath` 的误差界是工程界而非机器检查证明；R-hat/ESS/MCSE 是点估计，区间认证三态证书只是工程区间包络与既有阈值的分类，均非统计证书或机器检查证明；ESS 在 Geyer pair 区间跨零时使用保守截断界并标注 `ess_conservative = true`；xoshiro256** 是非密码学 PRNG。
 
 详细边界、已知风险与复现方式见 [docs/verification-boundary.md](docs/verification-boundary.md)，包依赖、数据布局与算法说明见 [docs/architecture.md](docs/architecture.md)。
 

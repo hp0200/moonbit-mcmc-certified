@@ -89,7 +89,11 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 - **ESS**：按链均值中心化，计算各链 lag 自协方差并除以该链 lag-0 方差，按链平均；使用 Geyer initial positive sequence 成对求和（`rho_2t + rho_2t+1`），`tau = -1 + 2·sum(pairs)`，`ESS = n_chains·n_steps / max(tau, 1)`。
 - **MCSE**：`det_sqrt(var_hat / ESS)`。
 - **状态**：`DiagnosticStatus` 枚举表示单个参数与整体可信状态，严重度从低到高为 `Trusted < LowEss < HighRhat < DegenerateVariance < NonFinite < InsufficientSamples`。
-- 默认阈值：`R-hat ≤ 1.01` 且 `ESS ≥ 400`；这些是启发式点估计阈值，不是证书。
+- 默认阈值：`R-hat ≤ 1.01` 且 `ESS ≥ 400`；这些是启发式点估计阈值，不是统计收敛证明。
+- **区间认证证书（`diagnose_certified`）**：以原始 double 作为点区间，用 `detmath::Interval` 的外扩算术逐步镜像 split R-hat、ESS、MCSE 计算，输出 `r_hat_interval` / `mcse_interval` / `ess_interval`；按既有阈值把包络分类为 `Proven` / `Undecidable` / `Failed`（严重度 `Proven < Undecidable < Failed`），并给出 `CertificateReason` 与原 `DiagnosticStatus` 的映射。
+- **ESS 保守路径**：当 Geyer 成对自相关区间跨零、截断点无法唯一确定时，改用保守截断界（对可能包含的 pair 取上界、对确定正前缀取下界）得到 `ess_interval`，标记 `ess_conservative = true` 并在原因码中体现；普通路径使用区间外扩的 tau/ESS，不把单侧下界伪装成双侧区间。`MCSE = sqrt(var_hat / ESS)` 区间由 `var_hat` 与 ESS 区间传播得到，不引入新的 MCSE 通过/失败阈值。
+- **证书持久化**：`CertifiedDiagnosticReport::to_bytes` / `from_bytes` 使用 `CERT` magic + 版本 1 的规范小端编码（区间端点保存原始 IEEE-754 位模式），`bitwise_equal` 比较全部字段的位模式，`hash` 对规范字节计算 FNV-1a 64 位指纹。
+- **兼容性**：原 `diagnose` / `DiagnosticReport` / `DiagnosticStatus` 的签名、阈值、状态优先级与 golden 哈希保持不变；证书是增量 API，只对工程区间包络作分类，不是统计收敛证明或机器检查证明。
 
 ## 6. 端到端实验（`experiment`）
 

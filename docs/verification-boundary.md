@@ -27,13 +27,13 @@
 | --- | --- |
 | `moon fmt --check` | 通过 |
 | `moon check --deny-warn` | 通过（0 警告） |
-| `moon test --deny-warn` | **46 passed / 0 failed** |
-| `moon test --target wasm --deny-warn` | **46 passed / 0 failed** |
-| `moon test --target wasm-gc --deny-warn` | **46 passed / 0 failed** |
-| `moon test --target js --deny-warn` | **46 passed / 0 failed** |
-| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次区间证书变更待手动验证（上一基线 37 passed / 0 failed） |
+| `moon test --deny-warn` | **53 passed / 0 failed** |
+| `moon test --target wasm --deny-warn` | **53 passed / 0 failed** |
+| `moon test --target wasm-gc --deny-warn` | **53 passed / 0 failed** |
+| `moon test --target js --deny-warn` | **53 passed / 0 failed** |
+| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次非对称 MH 变更待手动验证（上一已记录基线 37 passed / 0 failed） |
 
-说明：原有 37 个测试保留；新增 9 个区间认证证书测试（`diag` 共 15 个），wasm / wasm-gc / js 三后端实测 46 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
+说明：原有 46 个测试保留；新增 7 个非对称 MH 测试（`kernel` +6、`experiment` +1），wasm / wasm-gc / js 三后端实测 53 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
 
 ### 2.2 分模块测试覆盖
 
@@ -42,18 +42,19 @@
 | `rng` | SplitMix64 参考向量；xoshiro256** 固定种子输出；状态序列化/恢复/clone；输出哈希；拒绝非法状态；跨后端哈希一致 |
 | `detmath` | `det_exp` / `det_log` / `det_sqrt` 参考值精度；特殊值策略；有限性分类；`ApproxError` 判定；`Interval` 外扩算术与定义域错误；跨后端逐位一致 |
 | `chain` | 维度与索引；元数据；非法形状拒绝；`bitwise_equal` 区分 `-0.0`/`+0.0` 与 NaN payload；规范二进制序列化往返；损坏输入拒绝 |
-| `kernel` | 对称随机游走 MH 复现性与 2D 高斯混合；自定义 `ProposalStrategy`；非法配置与非法目标拒绝；`GibbsSampler` 策略、observer 映射与复现性 |
+| `kernel` | 对称随机游走 MH 复现性与 2D 高斯混合；自定义 `ProposalStrategy`；非法配置与非法目标拒绝；`GibbsSampler` 策略、observer 映射与复现性；非对称提议解析 `log_q`、前向/反向密度比接受与拒绝、确定性/复现性、`-0.0` 边界与配置/密度错误路径 |
 | `diag` | IID 链判为 `trusted`；链间偏移触发 `high_rhat`；常数链触发 `degenerate_variance`；强自相关触发 `low_ess`；样本不足与非有限值触发对应状态；报告哈希与逐位比较；`diagnose_certified` 三态证书：IID -> `Proven`，链间偏移/低 ESS/退化/样本不足/非有限值 -> 对应 `Failed` 原因，阈值边界与 ESS 保守界分类、证书序列化往返、损坏输入拒绝与固定 golden 哈希 |
-| `experiment` | 2D 高斯 MH 与 2D Ising Gibbs 同种子逐位复现；物理范围检查；序列化往返后诊断一致；非法参数拒绝；四后端 golden 哈希一致 |
+| `experiment` | 2D 高斯 MH 与 2D Ising Gibbs 同种子逐位复现；物理范围检查；序列化往返后诊断一致；非法参数拒绝；四后端 golden 哈希；非对称 MH 固定配置链哈希与诊断哈希 golden 回归 |
 
 ### 2.3 跨后端 golden 事实
 
-以下配置在所有四个后端（wasm、wasm-gc、js、native）产生完全相同的链哈希与诊断哈希（测试中硬编码校验）：
+以下配置产生相同的链哈希与诊断哈希并在测试中硬编码校验（原有两项覆盖 wasm / wasm-gc / js / native 四后端基线；本次新增非对称配置已在 wasm / wasm-gc / js 实测一致，native 待手动验证）：
 
 | 实验 | 配置 | 链哈希（FNV-1a 64） | 诊断哈希（FNV-1a 64） |
 | --- | --- | --- | --- |
 | 2D Gaussian MH | seed=2026, 8 chains, 2000 steps, burn-in 300 | `9033267802878035295` | `7566172569417617052` |
 | 2D Ising Gibbs | seed=4242, 8 chains, 1600 steps, burn-in 300, 6×6, beta=0.3 | `212066465830092346` | `5110848853310869545` |
+| 2D Gaussian 非对称 MH | `AsymmetricRandomWalkProposal(2, 1.0, 1.3)`, seed=2028, 8 chains, 4000 steps, burn-in 500 | `9291129376794550844` | `6725679070547777551` |
 
 对应 `DiagnosticReport` 状态均为 `trusted`（阈值：R-hat ≤ 1.01 且 ESS ≥ 400；该分类是启发式标签，不是统计证书）。
 
@@ -89,6 +90,7 @@
 - 当前实测环境为 Windows x64 + MSVC + MoonBit `0.1.20261207` 的四个后端；Linux / macOS native 及其他编译器版本依赖 CI 验证。
 - 编译器若启用 FMA 收缩或改变浮点优化假设，可能改变最低位；测试中的 golden 哈希会暴露回归，但这不是对任意工具链的证明。
 - JS 后端的浮点语义依赖宿主引擎对 IEEE-754 double 的实现；未测试所有浏览器/Node 版本。
+- 非对称 MH 新 golden 仅在 wasm / wasm-gc / js 三后端实测一致；native 与 Windows MSVC 组合需按复现命令手动验证。
 
 ### 3.4 随机数与安全
 
@@ -97,8 +99,9 @@
 
 ### 3.5 采样器与模型覆盖
 
-- 仅实现对称随机游走 MH 与 Gibbs 策略接口；非对称 MH、自适应提议、HMC/NUTS、并行回火、slice sampling 等未实现。
-- 端到端实验仅覆盖 2D 各向同性高斯与 6×6 2D Ising（周期边界）；未覆盖真实高维后验、分层模型、离散-连续混合模型。
+- 已实现对称随机游走 MH、具体非对称均匀随机游走 MH（`AsymmetricRandomWalkProposal` + `run_mh_asymmetric`）与 Gibbs 策略接口；自适应 MH、HMC/NUTS、并行回火、slice sampling 等未实现。当前只覆盖具体非对称提议实现，不代表任意提议下的收敛/遍历性证明。
+- 非对称提议密度定义域边界：`AsymmetricRandomWalkProposal::log_q` 仅在增量位于 `[-left_scale, +right_scale]` 且输入有限时返回有限对数密度，support 外返回 `-infinity`（零密度）；NaN / `+infinity` 提议密度被内核拒绝为 `KernelErrorInvalidProposalDensity`；未验证任意自定义提议的密度归一化、详细平衡或理论遍历性。
+- 端到端实验仅覆盖 2D 各向同性高斯与 6×6 2D Ising（周期边界）；非对称 MH golden 仅覆盖固定提议与固定配置；未覆盖真实高维后验、分层模型、离散-连续混合模型。
 
 ### 3.6 序列化与沙箱
 

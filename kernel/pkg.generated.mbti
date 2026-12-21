@@ -13,15 +13,28 @@ pub fn[G : GibbsSampler] run_gibbs_observed(G, Int32, FixedArray[Double], Int32,
 
 pub fn[P : ProposalStrategy] run_mh(P, (FixedArray[Double]) -> Double, Int32, FixedArray[Double], Int32, Int32, Int32, UInt64, String) -> Result[@chain.Chains, KernelError]
 
+pub fn[P : AsymmetricProposalStrategy] run_mh_asymmetric(P, (FixedArray[Double]) -> Double, Int32, FixedArray[Double], Int32, Int32, Int32, UInt64, String) -> Result[@chain.Chains, KernelError]
+
 // Errors
 
 // Types and methods
+pub struct AsymmetricRandomWalkProposal {
+  // private fields
+}
+pub fn AsymmetricRandomWalkProposal::dim(Self) -> Int32
+pub fn AsymmetricRandomWalkProposal::is_valid(Self) -> Bool
+pub fn AsymmetricRandomWalkProposal::left_scale(Self) -> Double
+pub fn AsymmetricRandomWalkProposal::new(Int32, Double, Double) -> Self
+pub fn AsymmetricRandomWalkProposal::right_scale(Self) -> Double
+pub impl AsymmetricProposalStrategy for AsymmetricRandomWalkProposal
+
 pub(all) enum KernelError {
   KernelErrorInvalidConfiguration
   KernelErrorDimensionMismatch
   KernelErrorNonFiniteTarget
   KernelErrorNonFiniteProposal
   KernelErrorInvalidObservation
+  KernelErrorInvalidProposalDensity
 }
 
 pub struct RandomWalkProposal {
@@ -35,6 +48,12 @@ pub impl ProposalStrategy for RandomWalkProposal
 // Type aliases
 
 // Traits
+pub(open) trait AsymmetricProposalStrategy {
+  fn propose(Self, FixedArray[Double], @rng.Rng) -> FixedArray[Double]
+  fn log_q(Self, FixedArray[Double], FixedArray[Double]) -> Double
+  fn validate(Self) -> Bool
+}
+
 pub(open) trait GibbsSampler {
   fn sweep(Self, FixedArray[Double], @rng.Rng) -> Unit
 }

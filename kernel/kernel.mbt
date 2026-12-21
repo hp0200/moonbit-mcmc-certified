@@ -13,6 +13,7 @@ pub(all) enum KernelError {
   KernelErrorNonFiniteTarget
   KernelErrorNonFiniteProposal
   KernelErrorInvalidObservation
+  KernelErrorInvalidProposalDensity
 }
 
 ///|

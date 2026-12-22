@@ -13,12 +13,14 @@
 - **Wasm/Agent 沙箱执行接口原型（PR-05 / Issue #9）**：新增 `sandbox/` 包，包含 `SandboxConfig`、能力/配额声明、请求/结果、`AUD1` 审计日志、显式错误、`SandboxBackend` 开放 trait 与确定性顺序降级后端 `InProcessBackend`。
 - **整数骨架形式化验证规格（PR-06 / Issue #11）**：新增 `proof/` 包（`proof_enabled = true`）、`integer_spec.mbtp`、带 `proof_*` 契约的整数模型与 3 个桥接测试；`moon check --deny-warn` 通过类型/语法检查，`rejection_sample_model` 显式标记 `proof_axiomatized: true` trusted surface。
 - **文档与发布收尾（PR-07 / Issue #13）**：README 增加 CI 与 mooncakes 徽章及元信息行，同步 proof 模块、测试数 70 与边界口径；新增本 `CHANGELOG.md`；版本号统一为 `0.2.0`；`.gitignore` 去除重复 `target` 项并加入 `.openseek/`。
+- **性能基准与发布说明（0.2.0 基线补充）**：新增 `bench/` 跨后端混合精度基准入口（复用 `experiment` 固定 6 配置套件）、`docs/BENCHMARK.md` 参考计时与边界说明、`docs/RELEASE_NOTES.md`；README 补充性能基准章节与运行命令；版本号保持 `0.2.0`，未改公开 API、chain 格式、既有 golden 哈希或 CI 工作流。
 
 ### 验证与测试
 
 - 测试总数为 **70**（原有 67 + 3 个 `proof` 整数骨架模型桥接测试）。
 - 在本机 Windows x64 + MSVC `14.44.35207` 环境下，`moon fmt --check`、`moon check --deny-warn` 与 `pwsh -File .\scripts\verify.ps1` 通过；wasm / wasm-gc / js / native 四后端均为 **70 passed / 0 failed**。
 - 固定 fixture 外部对拍结果为 `status=passed`，`exact=73/73`、`tolerance=52/52`、`failures=0`。
+- 跨后端性能基准参考结果见 `docs/BENCHMARK.md`（本次记录 wasm / wasm-gc / js 参考计时，native 需在激活 MSVC 后手动运行 `moon run --release --target native bench`；计时仅作参考，不进入测试断言）。
 - 既有 chain 序列化格式、公开 API 语义与 golden 哈希保持不变。
 
 ### 诚实边界

@@ -1,0 +1,140 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hp0200/moonbit-mcmc-certified/sandbox"
+
+import {
+  "hp0200/moonbit-mcmc-certified/chain",
+  "hp0200/moonbit-mcmc-certified/diag",
+  "hp0200/moonbit-mcmc-certified/experiment",
+  "hp0200/moonbit-mcmc-certified/kernel",
+}
+
+// Values
+pub fn[B : SandboxBackend] execute_sandbox(B?, SandboxRequest) -> Result[SandboxResult, SandboxFailure]
+
+// Errors
+
+// Types and methods
+pub struct InProcessBackend {
+  // private fields
+}
+pub fn InProcessBackend::label(Self) -> String
+pub fn InProcessBackend::new() -> Self
+pub impl SandboxBackend for InProcessBackend
+
+pub struct SandboxAuditLog {
+  // private fields
+}
+pub fn SandboxAuditLog::backend_name(Self) -> String
+pub fn SandboxAuditLog::bitwise_equal(Self, Self) -> Bool
+pub fn SandboxAuditLog::certificate_hash(Self) -> UInt64?
+pub fn SandboxAuditLog::certificate_status(Self) -> String?
+pub fn SandboxAuditLog::chain_hash(Self) -> UInt64?
+pub fn SandboxAuditLog::config_hash(Self) -> UInt64
+pub fn SandboxAuditLog::diagnostic_hash(Self) -> UInt64?
+pub fn SandboxAuditLog::error_reason(Self) -> String?
+pub fn SandboxAuditLog::from_text(String) -> Self?
+pub fn SandboxAuditLog::hash(Self) -> UInt64
+pub fn SandboxAuditLog::request_id(Self) -> String
+pub fn SandboxAuditLog::request_summary(Self) -> String
+pub fn SandboxAuditLog::status(Self) -> SandboxExecutionStatus
+pub fn SandboxAuditLog::to_text(Self) -> String
+
+pub struct SandboxCapabilities {
+  // private fields
+}
+pub fn SandboxCapabilities::allow_filesystem(Self) -> Bool
+pub fn SandboxCapabilities::allow_network(Self) -> Bool
+pub fn SandboxCapabilities::allowed_modules(Self) -> Array[String]
+pub fn SandboxCapabilities::allowed_operations(Self) -> Array[String]
+pub fn SandboxCapabilities::is_valid(Self) -> Bool
+pub fn SandboxCapabilities::new(Array[String], Array[String], Bool, Bool) -> Self
+pub fn SandboxCapabilities::standard() -> Self
+
+pub struct SandboxConfig {
+  // private fields
+}
+pub fn SandboxConfig::bitwise_equal(Self, Self) -> Bool
+pub fn SandboxConfig::burn_in(Self) -> Int32
+pub fn SandboxConfig::capabilities(Self) -> SandboxCapabilities
+pub fn SandboxConfig::dimension(Self) -> Int32
+pub fn SandboxConfig::from_text(String) -> Self?
+pub fn SandboxConfig::gaussian(UInt64, Int32, Int32, Int32) -> Self
+pub fn SandboxConfig::hash(Self) -> UInt64
+pub fn SandboxConfig::is_valid(Self) -> Bool
+pub fn SandboxConfig::model(Self) -> SandboxModel
+pub fn SandboxConfig::n_chains(Self) -> Int32
+pub fn SandboxConfig::n_steps(Self) -> Int32
+pub fn SandboxConfig::new(SandboxModel, Int32, @experiment.PrecisionMode, UInt64, Int32, Int32, Int32, SandboxQuota, SandboxCapabilities) -> Self
+pub fn SandboxConfig::precision(Self) -> @experiment.PrecisionMode
+pub fn SandboxConfig::quota(Self) -> SandboxQuota
+pub fn SandboxConfig::seed(Self) -> UInt64
+pub fn SandboxConfig::to_text(Self) -> String
+pub fn SandboxConfig::validate(Self) -> Result[Unit, SandboxError]
+
+pub(all) enum SandboxError {
+  SandboxErrorMissingBackend
+  SandboxErrorInvalidRequest
+  SandboxErrorInvalidConfiguration
+  SandboxErrorDimensionMismatch
+  SandboxErrorUnsupportedPrecision
+  SandboxErrorKernel(@kernel.KernelError)
+}
+pub fn SandboxError::label(Self) -> String
+
+pub(all) enum SandboxExecutionStatus {
+  SandboxExecutionSucceeded
+  SandboxExecutionFailed
+}
+pub fn SandboxExecutionStatus::label(Self) -> String
+
+pub struct SandboxFailure {
+  // private fields
+}
+pub fn SandboxFailure::audit(Self) -> SandboxAuditLog
+pub fn SandboxFailure::error(Self) -> SandboxError
+
+pub(all) enum SandboxModel {
+  Gaussian2DMH
+}
+pub fn SandboxModel::dimension(Self) -> Int32
+pub fn SandboxModel::label(Self) -> String
+
+pub struct SandboxQuota {
+  // private fields
+}
+pub fn SandboxQuota::is_valid(Self) -> Bool
+pub fn SandboxQuota::max_chains(Self) -> Int32
+pub fn SandboxQuota::max_output_bytes(Self) -> Int32
+pub fn SandboxQuota::max_steps(Self) -> Int32
+pub fn SandboxQuota::max_total_samples(Self) -> Int32
+pub fn SandboxQuota::new(Int32, Int32, Int32, Int32) -> Self
+pub fn SandboxQuota::standard() -> Self
+
+pub struct SandboxRequest {
+  // private fields
+}
+pub fn SandboxRequest::config(Self) -> SandboxConfig
+pub fn SandboxRequest::config_hash(Self) -> UInt64
+pub fn SandboxRequest::is_valid(Self) -> Bool
+pub fn SandboxRequest::new(String, SandboxConfig) -> Self
+pub fn SandboxRequest::request_id(Self) -> String
+pub fn SandboxRequest::summary(Self) -> String
+
+pub struct SandboxResult {
+  // private fields
+}
+pub fn SandboxResult::audit(Self) -> SandboxAuditLog
+pub fn SandboxResult::certificate(Self) -> @diag.CertifiedDiagnosticReport
+pub fn SandboxResult::certificate_hash(Self) -> UInt64
+pub fn SandboxResult::chain_hash(Self) -> UInt64
+pub fn SandboxResult::chains(Self) -> @chain.Chains
+pub fn SandboxResult::diagnostic_hash(Self) -> UInt64
+pub fn SandboxResult::report(Self) -> @diag.DiagnosticReport
+
+// Type aliases
+
+// Traits
+pub(open) trait SandboxBackend {
+  fn backend_name(Self) -> String
+  fn execute(Self, SandboxRequest) -> Result[SandboxResult, SandboxFailure]
+}

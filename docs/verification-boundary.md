@@ -28,13 +28,13 @@
 | --- | --- |
 | `moon fmt --check` | 通过 |
 | `moon check --deny-warn` | 通过（0 警告） |
-| `moon test --deny-warn` | **62 passed / 0 failed** |
-| `moon test --target wasm --deny-warn` | **62 passed / 0 failed** |
-| `moon test --target wasm-gc --deny-warn` | **62 passed / 0 failed** |
-| `moon test --target js --deny-warn` | **62 passed / 0 failed** |
-| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次参考对拍变更待手动验证（上一已记录基线 37 passed / 0 failed） |
+| `moon test --deny-warn` | **67 passed / 0 failed** |
+| `moon test --target wasm --deny-warn` | **67 passed / 0 failed** |
+| `moon test --target wasm-gc --deny-warn` | **67 passed / 0 failed** |
+| `moon test --target js --deny-warn` | **67 passed / 0 failed** |
+| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次沙箱接口原型变更待手动验证（上一已记录基线 37 passed / 0 failed） |
 
-说明：原有 59 个测试保留；新增 3 个 `parity` 参考对拍测试，wasm / wasm-gc / js 三后端实测 62 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
+说明：原有 62 个测试保留；新增 5 个 `sandbox` 接口原型测试，wasm / wasm-gc / js 三后端实测 67 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
 
 ### 2.2 分模块测试覆盖
 
@@ -47,6 +47,9 @@
 | `diag` | IID 链判为 `trusted`；链间偏移触发 `high_rhat`；常数链触发 `degenerate_variance`；强自相关触发 `low_ess`；样本不足与非有限值触发对应状态；报告哈希与逐位比较；`diagnose_certified` 三态证书：IID -> `Proven`，链间偏移/低 ESS/退化/样本不足/非有限值 -> 对应 `Failed` 原因，阈值边界与 ESS 保守界分类、证书序列化往返、损坏输入拒绝与固定 golden 哈希 |
 | `experiment` | 2D 高斯 MH 与 2D Ising Gibbs 同种子逐位复现；物理范围检查；序列化往返后诊断一致；非法参数拒绝；四后端 golden 哈希；非对称 MH 固定配置链哈希与诊断哈希 golden 回归；混合精度量化确定性/特殊值/ties-to-even、规范文本往返与损坏拒绝、覆盖关系、固定配置 6 配置套件 golden 与精度差异可观测 |
 | `parity` | 读取 `tools/reference_fixture.json` 对 RNG/整数、detmath、Chains 规范字节与链哈希、诊断参考值进行精确/容差对拍；输出差异统计；缺失 fixture 显式 `skipped` / `dependency_missing`，损坏或不支持 fixture 返回 `invalid` |
+| `sandbox` | 沙箱接口原型：`SBX1` 配置序列化/解析往返与损坏拒绝、配置/维度/精度/请求/缺失后端/内核错误显式失败、顺序降级后端与直接 `run_gaussian_mh` + `diagnose_certified` 逐位一致、`AUD1` 审计日志字段完整性与确定性哈希、可替换 `SandboxBackend` 钩子 |
+
+`sandbox` 降级后端复用 2D Gaussian MH（seed=2024, 4 chains, 250 steps, burn-in 50）配置，测试断言链哈希 `3271762360128511071`、诊断哈希 `16021490037239663410` 与直接调用一致；证书哈希通过 `diagnose_certified` 逐位比较。该对拍只验证固定配置的接口一致性，不代表安全隔离或配额强制。
 
 ### 2.3 跨后端 golden 事实
 
@@ -134,7 +137,9 @@
 ### 3.6 序列化与沙箱
 
 - 链二进制格式为版本 1（`MCMC` magic + version + header + UTF-32LE 字符串 + 原始 IEEE-754 位模式）；未承诺向后兼容、校验和或认证加密。
-- Wasm / Agent 沙箱、资源配额与权限策略尚未实现；当前仅以 `wasm` 为首选目标并提供确定性库基础。
+- `sandbox` 包仅为最小 Wasm/Agent 沙箱执行接口原型与确定性内存/顺序降级后端（`InProcessBackend`）；`SandboxQuota` / `SandboxCapabilities` 字段仅作为声明元数据记录并序列化，当前不强制资源上限、文件系统/网络或模块权限限制。
+- 当前不启动真实 Wasm 组件/宿主运行时，不提供操作系统级安全隔离；`InProcessBackend` 仅路由 `Gaussian2DMH` + `PrecisionF64` 到既有 `run_gaussian_mh` / `diagnose_certified`，`sim_f32` / `sim_f16` 显式返回 `unsupported_precision`。不得将接口原型或审计日志视为安全隔离或配额强制的证明。
+- `SBX1` 配置与 `AUD1` 审计日志是确定性规范文本 + FNV-1a 64 位指纹，不含认证加密或签名字段；损坏或不一致文本解析返回 `None`。
 - GitHub Actions 工作流已配置四后端矩阵，但最终是否在当前仓库的 GitHub 上全绿取决于推送后的实际 CI 运行。
 
 ### 3.7 外部参考对拍边界

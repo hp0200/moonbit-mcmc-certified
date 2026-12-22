@@ -6,7 +6,7 @@
 
 **当前 M0：无。**
 
-- 仓库不包含 Lean / Coq / Isabelle / Why3 / SAW / SMT 等形式化证明脚本或证明产物。
+- 仓库包含 `proof/` 的 `.mbtp` 整数骨架规格与 `.mbt` 契约，但它们仅通过 `moon check --deny-warn` 的类型/语法检查；本机缺少 Why3 与 SMT solver，`moon prove` 未成功执行，仓库不包含 Lean / Coq / Isabelle / 已完成求解的 Why3/SMT 证明产物，也不声称任何 `moon prove` 目标已证明。
 - `detmath` 中的 `ApproxError` 与 `Interval` 是**工程误差界与外扩区间运算**，不是经证明助手验证的舍入误差定理。
 - `diag` 中的 R-hat / ESS / MCSE 是有限样本点估计，不构成“链已收敛”或“后验统计量误差有保证”的数学证明。
 - 跨后端 bit-exact 由测试与 golden 哈希验证，不是对任意编译器/硬件组合的证明。
@@ -28,13 +28,13 @@
 | --- | --- |
 | `moon fmt --check` | 通过 |
 | `moon check --deny-warn` | 通过（0 警告） |
-| `moon test --deny-warn` | **67 passed / 0 failed** |
-| `moon test --target wasm --deny-warn` | **67 passed / 0 failed** |
-| `moon test --target wasm-gc --deny-warn` | **67 passed / 0 failed** |
-| `moon test --target js --deny-warn` | **67 passed / 0 failed** |
-| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次沙箱接口原型变更待手动验证（上一已记录基线 37 passed / 0 failed） |
+| `moon test --deny-warn` | **70 passed / 0 failed** |
+| `moon test --target wasm --deny-warn` | **70 passed / 0 failed** |
+| `moon test --target wasm-gc --deny-warn` | **70 passed / 0 failed** |
+| `moon test --target js --deny-warn` | **70 passed / 0 failed** |
+| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次整数骨架规格变更待手动验证（上一已记录基线 37 passed / 0 failed） |
 
-说明：原有 62 个测试保留；新增 5 个 `sandbox` 接口原型测试，wasm / wasm-gc / js 三后端实测 67 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
+说明：原有 67 个测试保留；新增 3 个 `proof` 整数骨架模型桥接测试，wasm / wasm-gc / js 三后端实测 70 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
 
 ### 2.2 分模块测试覆盖
 
@@ -48,6 +48,7 @@
 | `experiment` | 2D 高斯 MH 与 2D Ising Gibbs 同种子逐位复现；物理范围检查；序列化往返后诊断一致；非法参数拒绝；四后端 golden 哈希；非对称 MH 固定配置链哈希与诊断哈希 golden 回归；混合精度量化确定性/特殊值/ties-to-even、规范文本往返与损坏拒绝、覆盖关系、固定配置 6 配置套件 golden 与精度差异可观测 |
 | `parity` | 读取 `tools/reference_fixture.json` 对 RNG/整数、detmath、Chains 规范字节与链哈希、诊断参考值进行精确/容差对拍；输出差异统计；缺失 fixture 显式 `skipped` / `dependency_missing`，损坏或不支持 fixture 返回 `invalid` |
 | `sandbox` | 沙箱接口原型：`SBX1` 配置序列化/解析往返与损坏拒绝、配置/维度/精度/请求/缺失后端/内核错误显式失败、顺序降级后端与直接 `run_gaussian_mh` + `diagnose_certified` 逐位一致、`AUD1` 审计日志字段完整性与确定性哈希、可替换 `SandboxBackend` 钩子 |
+| `proof` | `proof_enabled = true` 整数骨架模型：Chains 扁平化索引非负/上界与维度前置条件；序列化维度正整数与 payload 字节长度关系；带 `proof_invariant` 的维度检查循环；`next_below` 前置 `upper_bound > 0` 与结果范围；`SandboxConfig` 维度/配额正向不变量；`rejection_sample_model` 显式 `proof_axiomatized: true` trusted surface；3 个桥接测试验证固定样例与现有实现一致 |
 
 `sandbox` 降级后端复用 2D Gaussian MH（seed=2024, 4 chains, 250 steps, burn-in 50）配置，测试断言链哈希 `3271762360128511071`、诊断哈希 `16021490037239663410` 与直接调用一致；证书哈希通过 `diagnose_certified` 逐位比较。该对拍只验证固定配置的接口一致性，不代表安全隔离或配额强制。
 
@@ -92,6 +93,32 @@
 - 实际结果（`moon run tools/parity_check -- tools/reference_fixture.json`）：`status=passed`，`exact=73/73`，`tolerance=52/52`，`max_abs_error≈4.44e-16`，`max_rel_error≈1.63e-16`，`failures=0`。
 - 缺失 fixture 的 CLI 结果为 `status=skipped`，原因包含 `dependency_missing`；生成器同时写出测试用嵌入快照 `parity/reference_fixture_data_test.mbt`（供无文件系统的 wasm-gc / js 测试读取），MoonBit 测试只读取该已提交快照，不启动 Python 子进程；`tools/parity_check` CLI 读取 `tools/reference_fixture.json`；损坏或不支持版本的 fixture 返回 `invalid`。
 
+### 2.5 整数骨架形式化规格与 `moon prove` 边界（`proof/`）
+
+- 规格文件：`proof/integer_spec.mbtp`（谓词、逻辑模型函数与引理）、`proof/integer_model.mbt`（带契约的整数模型）、`proof/integer_model_test.mbt`（3 个桥接测试）；`proof/moon.pkg` 启用 `proof_enabled = true`。现有 `rng` / `chain` / `sandbox` 运行时代码与公开 API 未修改。
+- 已编写的整数不变量：
+
+| 覆盖区域 | 规格/契约 |
+| --- | --- |
+| `Chains` 扁平化索引 | `dimensions_positive`、`chain_index_in_bounds`、`chain_offset_logic`、`chain_offset_invariant`、`chain_offset_model` 的 `proof_require` / `proof_ensure` / `proof_assert`，以及 `chain_offset_nonnegative`、`chain_offset_below_total` 引理 |
+| 维度/序列化长度 | `serialized_dimensions_valid_model`、`serialized_payload_bytes_model`、`serialized_payload_bytes_post`、`serialized_length_valid_model`、`serialized_length_invariant`、`dimensions_positive`（含总量 `<= 2147483647` 与 payload 长度一致性约束）；`dimensions_positive_loop_model` 含 `proof_invariant: 0 <= i` 与 `i <= dims.length()` |
+| RNG 整数运算 | `next_below_pre`、`next_below_post`、`next_below_value_accepted`、`next_below_range_model`、`next_below_result_range_lemma`；`rejection_sample_model` 使用 `proof_axiomatized: true` 显式标注 trusted surface |
+| 沙箱配置 | `sandbox_dimension_valid_model`、`sandbox_quota_valid_model`、`sandbox_config_valid_model` 与 `sandbox_config_positive_invariants`：维度/链参数/配额正向约束与 `burn_in >= 0` |
+
+- 已通过类型/语法检查：`moon check --deny-warn` 通过（0 警告），`.mbtp` 逻辑声明与 `.mbt` 契约均通过检查；3 个桥接测试通过，wasm / wasm-gc / js 三后端测试总数为 70 passed / 0 failed。**`moon check` 通过不等于证明完成。**
+- 待求解器证明：`chain_offset_nonnegative`、`chain_offset_below_total`、`next_below_result_range_lemma` 以及所有函数的 `proof_require` / `proof_ensure`、局部 `proof_assert` 与循环 `proof_invariant` 义务均尚未被求解器证明。`rejection_sample_model` 标记为 `proof_axiomatized: true`，属于显式 trusted surface（不伪装为已证明）。
+- 本机 `moon prove` 实际状态：`moon prove proof`（以及 `moon prove proof --output-json`）实际退出码 `-1`，报错：`failed to locate any SMT solver for moon prove: searched for alt-ergo, cvc5, z3 in PATH... Install at least one of: Alt-Ergo, CVC5, Z3.`；PATH 中也未找到 `why3`、`z3`、`cvc5`、`alt-ergo`。因此未产生任何证明成功结果，全部目标保留为待证明。
+- 安装依赖后的手动命令（Why3 推荐 `1.7.2`，至少安装 Alt-Ergo / CVC5 / Z3 之一）：
+
+```powershell
+# 需预先安装 Why3 与至少一个外部 SMT solver
+moon prove
+moon prove proof
+moon prove proof --output-json
+```
+
+- 明确不在范围：IEEE-754 浮点与舍入误差、`detmath` 数值内核与 `Interval` 包含关系、R-hat/ESS/MCSE 统计诊断与三态证书、混合精度软件模拟、沙箱能力字符串/隔离/配额强制、链二进制格式的字节级/UTF-32 编码细节；当前整数证明模型使用数学整数，不建模运行时溢出；模型函数与现有运行时实现仅由固定样例测试桥接，不构成精化证明。
+
 ## 3. 未覆盖与已知风险
 
 ### 3.1 形式化与数值证书
@@ -99,7 +126,7 @@
 - 无浮点运算 IEEE-754 正确性证明、区间端点舍入证明或形式化统计证明。
 - `det_exp` / `det_log` / `det_sqrt` 不是正确舍入实现；其误差界（约 `1e-13` 相对量级）是工程界，未对所有输入给出机器检查证明。
 - `Interval` 对 `exp` / `log` / `sqrt` 的外扩基于上述工程界与 `next_up` / `next_down`，在极端值、次正规数边界和 NaN/Inf 组合上未穷尽验证。
-- `diag.diagnose_certified` 的 R-hat / ESS / MCSE 区间来自 `detmath::Interval` 外扩传播（输入 double 作为精确点区间，基于既有 `ApproxError` 工程界、`next_up` / `next_down` 与区间 `sqrt` 实现），是工程区间传播，不是机器检查的 IEEE-754 舍入证明或定理证明；本变更不引入 Lean / Coq / Isabelle / Why3 / SMT 证明产物。
+- `diag.diagnose_certified` 的 R-hat / ESS / MCSE 区间来自 `detmath::Interval` 外扩传播（输入 double 作为精确点区间，基于既有 `ApproxError` 工程界、`next_up` / `next_down` 与区间 `sqrt` 实现），是工程区间传播，不是机器检查的 IEEE-754 舍入证明或定理证明；新增的 `proof/` 整数骨架规格仅通过 `moon check`，因缺少 Why3/SMT solver 未成功运行 `moon prove`，不构成该证书或浮点/区间结论的证明工件；仓库不包含 Lean / Coq / Isabelle / 已完成求解的 Why3/SMT 证明产物。
 - 三态证书 `Proven` / `Undecidable` / `Failed` 只是区间包络相对于既有阈值（R-hat ≤ 1.01、ESS ≥ 400）的分类，不是统计收敛证明；`Proven` 不保证链已收敛、后验均值无偏或区间覆盖正确，`Failed` 不是假设检验结论，`Undecidable` 也不代表发散或非收敛。
 - ESS 严格区间传播遇到 Geyer pair 区间跨越 0 时，改用保守截断界计算 `ess_interval` 并设置 `ess_conservative = true`，原因码标记保守分支；该区间仍由外扩区间传播得到，不是普通 f64 点估计，不得把单侧保守下界当作双侧区间。无法建立有效包络时证书标记 `Undecidable` 并给出区间错误原因。
 - MCSE 区间由 `var_hat` 区间与 ESS 区间经 `Interval::div` / `Interval::sqrt` 传播；MCSE 只报告上下界，不引入新的通过/失败阈值。区间跨零、定义域或非有限区间分别以 `interval_division_by_zero` / `interval_domain_error` / `interval_non_finite` 等原因处理。
@@ -150,6 +177,13 @@
 - 容差是 fixture 中显式声明的跨实现比较阈值，不是形式化误差界；实际 fixture 与测试均不启动 Python/SciPy 子进程，重新生成 fixture 需手动运行 `tools/gen_reference.py`。
 - 缺失 fixture 显式返回 `skipped` / `dependency_missing`，损坏或不支持版本返回 `invalid`，均不得当作通过。
 
+### 3.8 整数骨架形式化验证边界
+
+- 当前 `proof/` 包仅提供整数骨架规格与可检查契约；`moon check --deny-warn` 通过只说明逻辑声明/契约通过类型与语法检查，不等于 `moon prove` 已证明任何目标。
+- 本机缺少 Why3 与 Z3/CVC5/Alt-Ergo，`moon prove proof` 与 `moon prove proof --output-json` 均以退出码 `-1` 失败（缺少 SMT solver），因此当前“已证明”仍为无。
+- trusted surface：`rejection_sample_model` 显式 `proof_axiomatized: true`，覆盖 `UInt64` 模运算/转换与拒绝采样循环语义；未使用或声称已证明的其他系统函数/数值路径不在此列。
+- 不在范围：浮点运算与区间/误差界、统计收敛或诊断证书、混合精度 / 硬件 f16/f32、沙箱隔离/配额/权限强制、运行时机器整数溢出、模型函数与运行时实现的精化等价；这些仅由既有测试（或尚未覆盖）负责，不是形式化证明。
+
 ## 4. 复现方式
 
 ```powershell
@@ -163,16 +197,26 @@ python tools/gen_reference.py --output tools/reference_fixture.json
 moon run tools/parity_check -- tools/reference_fixture.json
 ```
 
-本次区间证书变更的本地三后端验证与 native 手动验证命令：
+本次整数骨架规格变更的本地三后端验证与 native 手动验证命令：
 
 ```powershell
 moon fmt --check
 moon check --deny-warn
+moon test --deny-warn
 moon test --target wasm --deny-warn
 moon test --target wasm-gc --deny-warn
 moon test --target js --deny-warn
 . .\scripts\env.ps1
 moon test --target native --deny-warn
+pwsh -File .\scripts\verify.ps1
+```
+
+安装 Why3（推荐 `1.7.2`）与至少一个外部 SMT solver（Z3 / CVC5 / Alt-Ergo）后的手动证明命令（当前环境未安装，以下命令尚未成功执行）：
+
+```powershell
+moon prove
+moon prove proof
+moon prove proof --output-json
 ```
 
 在 Linux / macOS 上（确保 `cc` 可用）：
@@ -185,4 +229,4 @@ for target in wasm wasm-gc js native; do
 done
 ```
 
-如需将任何“已测试”能力提升为“已证明”，应在后续里程碑中补充独立的证明工件与机器检查流程，而不是修改本文件的措辞。
+如需将任何“已测试”能力提升为“已证明”，应在后续里程碑中安装 Why3 与 SMT solver、实际运行 `moon prove` 并保存/审查证明工件，而不是仅修改规格、`moon check` 结果或本文件的措辞。当前所有整数骨架规格仍按“已检查、待证明”记录。

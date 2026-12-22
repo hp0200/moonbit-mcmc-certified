@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hp0200/moonbit-mcmc-certified/proof"
+
+// Values
+pub fn chain_offset_model(Int32, Int32, Int32, Int32, Int32, Int32) -> Int32
+
+pub fn dimensions_positive_loop_model(Int32, Int32, Int32) -> Bool
+
+pub fn next_below_range_model(Int32, Int32) -> Int32
+
+pub fn rejection_sample_model(UInt64, Int32) -> Int32
+
+pub fn sandbox_config_valid_model(Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> Bool
+
+pub fn sandbox_dimension_valid_model(Int32) -> Bool
+
+pub fn sandbox_quota_valid_model(Int32, Int32, Int32, Int32) -> Bool
+
+pub fn serialized_dimensions_valid_model(Int32, Int32, Int32) -> Bool
+
+pub fn serialized_length_valid_model(Int32, Int32, Int32, Int64) -> Bool
+
+pub fn serialized_payload_bytes_model(Int32, Int32, Int32) -> Int64
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

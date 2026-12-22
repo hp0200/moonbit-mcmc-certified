@@ -1,0 +1,209 @@
+///|
+/// Logic-side integer skeleton specifications for formal-verification
+/// prototyping. These predicates describe integer layout and validation facts;
+/// the proof model uses mathematical integers and does not model IEEE-754
+/// floating-point behavior, statistical diagnostics, or sandbox isolation.
+
+///|
+predicate dimensions_positive(
+  n_chains : Int32,
+  n_steps : Int32,
+  n_params : Int32,
+) {
+  (0 < n_chains) && (0 < n_steps) && (0 < n_params)
+}
+
+///|
+predicate chain_index_in_bounds(
+  chain : Int32,
+  step : Int32,
+  param : Int32,
+  n_chains : Int32,
+  n_steps : Int32,
+  n_params : Int32,
+) {
+  (0 <= chain) &&
+  (chain < n_chains) &&
+  (0 <= step) &&
+  (step < n_steps) &&
+  (0 <= param) &&
+  (param < n_params)
+}
+
+///|
+fn chain_offset_logic(
+  chain : Int32,
+  step : Int32,
+  param : Int32,
+  n_steps : Int32,
+  n_params : Int32,
+) -> Int32 {
+  (chain * n_steps + step) * n_params + param
+}
+
+///|
+predicate chain_offset_invariant(
+  chain : Int32,
+  step : Int32,
+  param : Int32,
+  n_chains : Int32,
+  n_steps : Int32,
+  n_params : Int32,
+  offset : Int32,
+) {
+  dimensions_positive(n_chains, n_steps, n_params) &&
+  chain_index_in_bounds(chain, step, param, n_chains, n_steps, n_params) &&
+  (offset == chain_offset_logic(chain, step, param, n_steps, n_params)) &&
+  (0 <= offset) &&
+  (offset < n_chains * n_steps * n_params)
+}
+
+///|
+predicate serialized_payload_bytes_post(
+  n_chains : Int32,
+  n_steps : Int32,
+  n_params : Int32,
+  result : Int64,
+) {
+  dimensions_positive(n_chains, n_steps, n_params) &&
+  (result ==
+    n_chains.to_int64() *
+    n_steps.to_int64() *
+    n_params.to_int64() *
+    8L) &&
+  (0L < result) &&
+  (result % 8L == 0L)
+}
+
+///|
+predicate next_below_pre(upper_bound : Int32) {
+  0 < upper_bound
+}
+
+///|
+predicate next_below_post(upper_bound : Int32, result : Int32) {
+  (0 <= result) && (result < upper_bound)
+}
+
+///|
+predicate next_below_value_accepted(
+  value : UInt64,
+  upper_bound : Int32,
+) {
+  (0 < upper_bound) &&
+  (value >=
+    (0UL - upper_bound.to_uint64()) % upper_bound.to_uint64())
+}
+
+///|
+predicate sandbox_dimension_positive(dimension : Int32) {
+  0 < dimension
+}
+
+///|
+predicate sandbox_quota_positive(
+  max_chains : Int32,
+  max_steps : Int32,
+  max_total_samples : Int32,
+  max_output_bytes : Int32,
+) {
+  (0 < max_chains) &&
+  (0 < max_steps) &&
+  (0 < max_total_samples) &&
+  (0 < max_output_bytes)
+}
+
+///|
+predicate sandbox_config_positive_invariants(
+  dimension : Int32,
+  n_chains : Int32,
+  n_steps : Int32,
+  burn_in : Int32,
+  max_chains : Int32,
+  max_steps : Int32,
+  max_total_samples : Int32,
+  max_output_bytes : Int32,
+) {
+  sandbox_dimension_positive(dimension) &&
+  (0 < n_chains) &&
+  (0 < n_steps) &&
+  (0 <= burn_in) &&
+  sandbox_quota_positive(
+    max_chains,
+    max_steps,
+    max_total_samples,
+    max_output_bytes,
+  )
+}
+
+///|
+lemma chain_offset_nonnegative(
+  chain : Int32,
+  step : Int32,
+  param : Int32,
+  n_chains : Int32,
+  n_steps : Int32,
+  n_params : Int32,
+) where {
+  proof_require: dimensions_positive(n_chains, n_steps, n_params),
+  proof_require: chain_index_in_bounds(
+    chain,
+    step,
+    param,
+    n_chains,
+    n_steps,
+    n_params,
+  ),
+  proof_ensure: 0 <=
+    chain_offset_logic(chain, step, param, n_steps, n_params),
+} {}
+
+///|
+lemma chain_offset_below_total(
+  chain : Int32,
+  step : Int32,
+  param : Int32,
+  n_chains : Int32,
+  n_steps : Int32,
+  n_params : Int32,
+) where {
+  proof_require: dimensions_positive(n_chains, n_steps, n_params),
+  proof_require: chain_index_in_bounds(
+    chain,
+    step,
+    param,
+    n_chains,
+    n_steps,
+    n_params,
+  ),
+  proof_ensure: chain_offset_logic(chain, step, param, n_steps, n_params) <
+    n_chains * n_steps * n_params,
+} {}
+
+///|
+lemma next_below_result_range_lemma(
+  value : Int32,
+  upper_bound : Int32,
+) where {
+  proof_require: next_below_pre(upper_bound),
+  proof_require: 0 <= value,
+  proof_ensure: next_below_post(upper_bound, value % upper_bound),
+} {}
+///|
+predicate serialized_length_invariant(
+  n_chains : Int32,
+  n_steps : Int32,
+  n_params : Int32,
+  payload_bytes : Int64,
+) {
+  dimensions_positive(n_chains, n_steps, n_params) &&
+  (0L < payload_bytes) &&
+  (payload_bytes % 8L == 0L) &&
+  (payload_bytes ==
+    n_chains.to_int64() *
+    n_steps.to_int64() *
+    n_params.to_int64() *
+    8L) &&
+  (n_chains.to_int64() * n_steps.to_int64() * n_params.to_int64() <=
+    2147483647L)
+}

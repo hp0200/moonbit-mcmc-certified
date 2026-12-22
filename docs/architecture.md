@@ -12,6 +12,7 @@ kernel     -> rng, detmath, chain
 diag       -> chain, detmath
 experiment -> chain, detmath, diag, kernel, rng
 sandbox    -> chain, diag, experiment, kernel
+proof      -> chain, experiment, rng, sandbox（仅 for "test" 桥接测试；主包零运行依赖）
 ```
 
 设计原则：
@@ -20,6 +21,7 @@ sandbox    -> chain, diag, experiment, kernel
 - 依赖方向单向，无循环依赖。
 - `kernel` 不依赖 `diag` / `experiment`；`diag` 只依赖只读链数据与确定性数学。
 - `sandbox` 仅作为上层接口原型与顺序降级后端，复用既有实验/诊断入口，不改变既有采样、诊断与序列化语义。
+- `proof` 仅承载整数骨架规格与固定样例桥接测试，不引入运行时依赖，也不改变既有包的公开语义或序列化格式。
 - 根包只保留模块元数据与测试入口，避免与子包冲突。
 
 ## 2. 数据模型与布局
@@ -124,9 +126,20 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 - 审计日志：记录请求 ID、后端名、请求摘要、配置哈希、执行状态、链哈希、诊断哈希、证书哈希、证书状态与错误原因（失败路径链/证书哈希为空）；哈希确定性可复算。
 - 边界：配额与能力字段仅为声明元数据，后端不强制文件系统/网络/模块限制或资源上限；不启动真实 Wasm 宿主，不提供操作系统级安全隔离；当前只是接口原型与确定性顺序降级后端，后续 Wasm 宿主接入需单独实现并验证。
 
-## 8. M1+ 扩展路线（规划，未实现）
+## 8. 整数骨架形式化验证规格（`proof/`）
 
-- 形式化验证边界：为确定性数学内核与区间外扩提供独立证明工件或机器检查证书。
+- 包配置：`proof/moon.pkg` 设置 `proof_enabled = true`，主包无运行依赖；`for "test"` 依赖 `chain`、`experiment`、`rng`、`sandbox`，仅用于模型与现有实现的一致性桥接测试。现有 `rng` / `chain` / `sandbox` 等运行时公开 API 与序列化格式不变。
+- 规格布局：`proof/integer_spec.mbtp` 定义逻辑侧谓词、模型函数与引理；`proof/integer_model.mbt` 定义可执行整数骨架模型及 `where { proof_require / proof_ensure / proof_axiomatized / proof_reasoning }` 契约；`proof/integer_model_test.mbt` 用固定样例桥接现有布局与校验行为。
+- 覆盖的不变量：
+  - `Chains` 扁平化索引：`chain_offset_logic` 与 `chain_offset_invariant` 要求维度为正、索引在界内，且 `offset == (chain * n_steps + step) * n_params + param`、`0 <= offset < n_chains * n_steps * n_params`；`chain_offset_model` 带 `proof_require` / `proof_ensure` 与局部 `proof_assert`。
+  - 序列化长度/维度：`serialized_dimensions_valid_model` 与 `dimensions_positive` 对应三维正整数校验；`serialized_payload_bytes_model` 与 `serialized_payload_bytes_post` 记录正长度、8 字节倍数与 `n_chains * n_steps * n_params * 8` 关系；`serialized_length_valid_model` 与 `serialized_length_invariant` 增加总量 `<= 2147483647` 与 payload 长度一致性约束（不越界）；`dimensions_positive_loop_model` 演示带 `proof_invariant` 的循环模型。
+  - RNG 整数约束：`next_below_pre` / `next_below_post` 记录 `0 < upper_bound` 与 `0 <= result < upper_bound`；`next_below_range_model` 为普通契约；`rejection_sample_model` 显式标记 `proof_axiomatized: true` 作为 trusted surface，因为当前证明模型未建模 `UInt64` 模运算/转换与拒绝采样循环。
+  - 沙箱配置约束：`sandbox_dimension_valid_model`、`sandbox_quota_valid_model`、`sandbox_config_valid_model` 对应维度 `> 0`、链参数正性、`burn_in >= 0` 与配额字段 `> 0` 的声明式整数部分（不包含能力字符串校验或隔离/配额强制）。
+- 证明状态：`moon check --deny-warn` 仅检查 `.mbtp` 与契约的类型/语法；本机缺少 Why3 与 Z3/CVC5/Alt-Ergo，`moon prove` 未能运行成功，所有引理与契约仍属于待求解器证明目标。当前数学整数模型不建模运行时溢出、IEEE-754 浮点、区间包含、统计诊断或沙箱隔离/配额强制；模型函数与现有实现之间仅由固定样例测试桥接，不构成精化证明。
+
+## 9. M1+ 扩展路线（规划，未实现）
+
+- 形式化验证推进：在安装 Why3（推荐 1.7.2）与 Z3/CVC5/Alt-Ergo 后实际运行 `moon prove`，消除 `proof_axiomatized` trusted surface 并扩展机器整数溢出建模；当前仅有 `.mbtp` 规格通过 `moon check`。
 - 诊断增强：rank-normalized split-R-hat、Pareto-smoothed IS、与 Stan/ArviZ 的对照测试与覆盖保证研究。
 - 采样器扩展：自适应 MH、HMC/NUTS、并行回火、离散模型与分层模型；更多非对称提议族与理论分析仍属后续扩展。
 - 平台与工具链：Linux/macOS native 的 bit-exact 验证矩阵、更多 MoonBit 版本兼容测试。

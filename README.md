@@ -125,7 +125,7 @@ fn inspect_certificate(chains : @chain.Chains) -> Unit {
 
 ### 当前版本（0.1.0，M0 研究原型）
 
-M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链数据模型与规范序列化、对称/非对称随机游走 MH 与 Gibbs 接口、结构化 R-hat/ESS/MCSE 诊断、区间认证诊断与三态证书（工程区间传播）、2D Gaussian 与 2D Ising 端到端实验、混合精度与误差传播实验套件，以及跨后端 golden 哈希验证。它**不是**完整的“已认证”统计库，不含形式化证明或外部参考实现系统对拍；区间认证证书是工程区间传播，不是机器检查证明或统计收敛证明；非对称 MH 覆盖具体实现与固定配置，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证。
+M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链数据模型与规范序列化、对称/非对称随机游走 MH 与 Gibbs 接口、结构化 R-hat/ESS/MCSE 诊断、区间认证诊断与三态证书（工程区间传播）、2D Gaussian 与 2D Ising 端到端实验、混合精度与误差传播实验套件、Python/NumPy 固定 fixture 参考对拍与差异报告，以及跨后端 golden 哈希验证。它**不是**完整的“已认证”统计库，不含形式化证明或 Stan/ArviZ 等完整参考实现系统对拍；区间认证证书是工程区间传播，不是机器检查证明或统计收敛证明；非对称 MH 覆盖具体实现与固定配置，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证；外部对拍为参考实现验证，不是机器检查证明。
 
 ## 📁 项目结构
 
@@ -140,6 +140,8 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 | `diag/` | split R-hat、Geyer initial positive sequence ESS、MCSE、`DiagnosticReport`、`DiagnosticStatus`、区间认证 `CertifiedDiagnosticReport` / 三态证书与测试 |
 | `experiment/` | 2D Gaussian MH、2D Ising checkerboard Gibbs、`ExperimentResult`、混合精度与误差传播实验套件、golden 哈希与测试 |
 | `cmd/main/` | 最小可执行演示入口，`moon run cmd/main`；`moon run cmd/main -- experiment` 运行混合精度实验套件 |
+| `parity/` | Python 参考 fixture 解析与差异报告：精确/容差比较、缺失 fixture 显式 skipped、损坏输入拒绝与测试 |
+| `tools/` | `gen_reference.py` Python 参考生成器、`reference_fixture.json` 样本 fixture、`parity_check/` MoonBit 对拍 CLI |
 | `scripts/env.ps1` | 自动探测并激活 Visual Studio/MSVC 开发者环境，验证 `cl.exe` |
 | `scripts/verify.ps1` | 运行 `moon fmt --check`、`moon check --deny-warn` 与四后端测试矩阵 |
 | `docs/` | `architecture.md`（包依赖与数据流）、`verification-boundary.md`（已验证/未覆盖边界） |
@@ -199,7 +201,16 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 - **混合精度与误差传播实验套件**：新增 `PrecisionMode`（`f64` / `sim_f32` / `sim_f16`）、`MixedPrecisionConfig`、`MixedPrecisionRecord` 与 `run_mixed_precision_record` / `run_mixed_precision_suite`；覆盖 2D Gaussian MH 与 2D Ising Gibbs，入口为 `moon run cmd/main -- experiment`。
 - `PrecisionSimF32` / `PrecisionSimF16` 是纯 MoonBit 整数位操作实现的确定性软件降低精度模拟：将 double 尾数舍入到 24/11 位有效位（round-to-nearest-even，保留符号与 Double 指数范围，保留 ±0/±Inf，NaN 规范化为单一 quiet NaN），不依赖平台 `Float` 或 `libm`；量化作用于 Gaussian MH 的提议状态与目标对数密度、Ising Gibbs 的条件概率 `p_plus` 与观测值，RNG 整数流不变。
 - 每条记录稳定序列化为 `MPX1` 规范文本（seed/model/kernel/precision/n_chains/n_steps/burn_in/模型参数/接受率口径/接受率/链哈希/诊断哈希/三态证书状态与原因/每参数点估计、区间上下界、`ess_conservative` 与 `r_hat/ess/mcse` 区间覆盖标记），支持 `to_text` / `from_text` 往返、损坏输入拒绝与 FNV-1a `text_hash`。
-- 边界说明：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖率只表达点估计与区间包的工程包含关系，ESS 保守时只检查下界侧；本 Issue 未做 Python/SciPy 等外部参考实现对拍。
+- 边界说明：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖率只表达点估计与区间包的工程包含关系，ESS 保守时只检查下界侧；外部参考对拍见下节 `parity` / `tools`。
+
+**参考实现对拍（`parity` / `tools`）**
+
+- `tools/gen_reference.py` 生成 `tools/reference_fixture.json`，并同步生成测试用嵌入快照 `parity/reference_fixture_data_test.mbt`（供无文件系统的 wasm-gc / js 测试读取；CLI 仍直接读取 JSON fixture），记录 Python/NumPy/SciPy/ArviZ 版本、实际命令、后端与说明；本机实际生成环境为 Python 3.12.0、NumPy 2.5.4、SciPy 1.18.1、ArviZ 未安装，诊断参考后端为 `stdlib` + `numpy`。
+- 参考内容覆盖：SplitMix64 / xoshiro256** 固定 seed 输出与哈希、`uniform_open01` / `next_below` 确定性输出、`det_exp` / `det_log` / `det_sqrt` 与 Python `math` / NumPy 容差对拍、固定 Chains 输入（多参数、常数、样本不足、非有限、±0）的规范字节/链哈希精确对拍以及 R-hat / ESS / MCSE 参考值。
+- 容差写入 fixture：`det_exp` abs `1e-15` / rel `1e-12`，`det_log` abs `1e-14` / rel `1e-12`，`det_sqrt` abs `1e-15` / rel `1e-12`（基于 `ApproxError` 工程界加少量余量）；诊断量 abs `1e-12` / rel `1e-9`（基于 `det_sqrt` 工程界与不同求和顺序/参考实现的保守跨实现容差，不是形式化误差界）。
+- `parity` 包将精确比较（整数、哈希、规范链字节、位模式、特殊值分类）与容差比较（detmath/统计量）分离，输出通过/失败项、最大绝对/相对误差；缺失 fixture 显式 `skipped` / `dependency_missing`，损坏或不支持版本返回 `invalid`，不伪装通过。MoonBit 测试只读取已提交的 fixture 快照（`reference_fixture_data_test.mbt`），不启动 Python 子进程，三后端可直接运行；`tools/parity_check` CLI 读取 `tools/reference_fixture.json`。
+- 对拍 CLI：`moon run tools/parity_check -- tools/reference_fixture.json`；本次真实 fixture 评估结果 `status=passed`，`exact=73/73`，`tolerance=52/52`，`max_abs_error≈4.44e-16`，`max_rel_error≈1.63e-16`，`failures=0`；缺失 fixture 返回 `status=skipped`。
+- 边界：外部对拍为参考实现验证，不是机器检查证明；当前仅覆盖固定 fixture 与指定输入范围；SciPy 仅记录版本，未使用其内置 R-hat/ESS 公式（SciPy 未提供对应 split R-hat / Geyer ESS 实现），ArviZ 未安装故未运行，无伪造外部结果。
 
 **工程与 CI**
 
@@ -220,11 +231,12 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 - [x] 区间认证诊断与三态证书（`Proven` / `Undecidable` / `Failed`），含 R-hat/MCSE 区间传播、ESS 保守界和证书哈希/序列化。
 - [x] 2D Gaussian MH 与 2D Ising checkerboard Gibbs 端到端实验。
 - [x] 混合精度与跨后端误差传播实验套件（`f64` / 软件模拟 `sim_f32` / `sim_f16` + `diagnose_certified` 区间与覆盖标记、规范文本序列化与 golden 哈希）。
+- [x] Python/NumPy 固定 fixture 参考对拍、差异报告与样本 fixture（SciPy 版本已记录但未用作独立 R-hat/ESS 公式；ArviZ 未安装未运行）。
 - [x] 四后端 golden 哈希测试、Windows MSVC 激活脚本、跨后端验证脚本与 CI 矩阵定义。
 
 ### 计划中 / 未实现
 
-- [ ] 与 Stan / ArviZ / SciPy / coda / MCMCChains.jl 等参考实现系统对拍。
+- [ ] 与 Stan / ArviZ / coda / MCMCChains.jl 等参考实现进行完整系统对拍（当前仅固定 fixture 的 Python/NumPy 对拍，见 `parity/` 与 `tools/`）。
 - [ ] 自适应 MH、HMC / NUTS、并行回火、slice sampling。
 - [ ] Wasm / Agent 沙箱接口、资源配额与权限策略。
 - [ ] 整数骨架形式化验证工件与验证边界更新（当前无 Lean / Coq / Why3 / SMT 证明产物）。
@@ -237,12 +249,12 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 
 | 后端 | 命令 | 结果 | 说明 |
 | --- | --- | --- | --- |
-| `wasm` | `moon test --target wasm --deny-warn` | **59 passed / 0 failed** | 默认 `preferred_target` |
-| `wasm-gc` | `moon test --target wasm-gc --deny-warn` | **59 passed / 0 failed** | 三后端一致 |
-| `js` | `moon test --target js --deny-warn` | **59 passed / 0 failed** | 三后端一致 |
-| `native` | `moon test --target native --deny-warn` | **待本地手动验证** | 本次新增 6 个混合精度实验测试；需经 `scripts/env.ps1` 激活 MSVC 后运行 |
+| `wasm` | `moon test --target wasm --deny-warn` | **62 passed / 0 failed** | 默认 `preferred_target` |
+| `wasm-gc` | `moon test --target wasm-gc --deny-warn` | **62 passed / 0 failed** | 三后端一致 |
+| `js` | `moon test --target js --deny-warn` | **62 passed / 0 failed** | 三后端一致 |
+| `native` | `moon test --target native --deny-warn` | **待本地手动验证** | 本次新增 3 个 parity 测试；需经 `scripts/env.ps1` 激活 MSVC 后运行 |
 
-wasm / wasm-gc / js 三后端各 **59 passed / 0 failed**；native 待按下方命令手动验证后补全四后端矩阵。默认后端 `moon test --deny-warn` 为 **59 passed / 0 failed**。
+wasm / wasm-gc / js 三后端各 **62 passed / 0 failed**；native 待按下方命令手动验证后补全四后端矩阵。默认后端 `moon test --deny-warn` 为 **62 passed / 0 failed**。
 
 ### 跨后端 golden 事实
 
@@ -270,14 +282,15 @@ wasm / wasm-gc / js 三后端各 **59 passed / 0 failed**；native 待按下方�
 - OS：Windows 11（NT 10.0.26200.0），x64。
 - 工具链：MoonBit `0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）。
 - C 编译器：MSVC `14.44.35207`，Windows SDK `10.0.26100.0`，`cl.exe` `19.44.35230`。
+- Python：3.12.0；NumPy 2.5.4；SciPy 1.18.1；ArviZ 未安装。
 
-诚实说明：M0 **尚未**与 Stan、ArviZ、SciPy 等参考实现做系统数值对照；当前跨后端一致性来自跨后端 golden 哈希、规范序列化往返与内部测试（非对称 MH 与混合精度实验已在 wasm/wasm-gc/js 实测一致，native 待手动验证），外部数值对照列入 Roadmap。非对称 MH 当前只覆盖具体非对称提议实现，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明。
+诚实说明：M0 尚未与 Stan、ArviZ 等做完整系统数值对照；当前外部对拍仅覆盖 `tools/reference_fixture.json` 的固定 RNG / detmath / Chains fixture（Python 标准库 + NumPy 参考；SciPy 仅记录版本未用作 R-hat/ESS 公式，ArviZ 未安装未运行），外部对拍为参考实现验证，不是机器检查证明或统计收敛证明。当前跨后端一致性来自跨后端 golden 哈希、规范序列化往返与内部测试（非对称 MH、混合精度与参考对拍已在 wasm/wasm-gc/js 实测一致，native 待手动验证）。非对称 MH 当前只覆盖具体非对称提议实现，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明。
 
 ## 🧪 测试 & CI
 
 ### 当前验证基线
 
-`moon fmt --check`、`moon check --deny-warn`、`moon test --deny-warn` 与 wasm/wasm-gc/js 三后端 **59/59** 通过；native 与 `pwsh -File .\scripts\verify.ps1` 待按下方命令本地手动验证。
+`moon fmt --check`、`moon check --deny-warn`、`moon test --deny-warn` 与 wasm/wasm-gc/js 三后端 **62/62** 通过；native 与 `pwsh -File .\scripts\verify.ps1` 待按下方命令本地手动验证。
 
 | 包 | 测试数 | 覆盖重点 |
 | --- | --- | --- |
@@ -288,6 +301,7 @@ wasm / wasm-gc / js 三后端各 **59 passed / 0 failed**；native 待按下方�
 | `kernel` | 9 | 对称 MH 与 Gibbs 原测试 + 非对称提议解析密度、确定性/复现性、接受/拒绝与密度比修正、边界状态与错误路径 |
 | `diag` | 15 | 原 6 项点估计诊断 + 区间认证三态证书、ESS 保守界、阈值边界、证书序列化/哈希与损坏输入拒绝 |
 | `experiment` | 12 | 两个端到端实验、物理范围、golden 哈希、序列化往返、非法参数、非对称 MH golden、混合精度量化确定性、覆盖关系、规范文本往返/损坏拒绝与套件 golden |
+| `parity` | 3 | fixture 精确/容差对拍（RNG、detmath、Chains 与诊断）、缺失 fixture 显式 skipped、损坏/不支持 fixture 拒绝 |
 
 ### GitHub Actions 工作流
 
@@ -313,6 +327,8 @@ moon test --target native --deny-warn
 pwsh -File .\scripts\verify.ps1
 moon run cmd/main
 moon run cmd/main -- experiment
+python tools/gen_reference.py --output tools/reference_fixture.json
+moon run tools/parity_check -- tools/reference_fixture.json
 ```
 
 ## 🎯 定位与价值
@@ -325,8 +341,8 @@ moon run cmd/main -- experiment
 ## 🛡️ 验证边界摘要
 
 - **已证明**：无。M0 不包含 Lean、Coq、Isabelle、Why3、SAW、SMT 或其他形式化证明工件。
-- **已测试**：59 项单元测试与跨后端集成测试、wasm/wasm-gc/js 三后端 59/59 通过（native 与 verify.ps1 待手动验证）、跨后端 golden 哈希（含非对称 MH 与混合精度套件）、规范文本序列化往返、区间证书与覆盖关系、诊断状态分类、非法输入拒绝。
-- **未覆盖**：形式化正确性、统计收敛保证、所有目标分布与参数设置、安全沙箱、全部编译器与硬件组合。`detmath` 的误差界是工程界而非机器检查证明；R-hat/ESS/MCSE 是点估计，区间认证三态证书只是工程区间包络与既有阈值的分类，均非统计证书或机器检查证明；ESS 在 Geyer pair 区间跨零时使用保守截断界并标注 `ess_conservative = true`；非对称 MH 仅覆盖具体非对称均匀随机游走实现，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；xoshiro256** 是非密码学 PRNG。
+- **已测试**：62 项单元测试与跨后端集成测试、wasm/wasm-gc/js 三后端 62/62 通过（native 与 verify.ps1 待手动验证）、跨后端 golden 哈希（含非对称 MH 与混合精度套件）、Python/NumPy 固定 fixture 对拍（exact 73/73、tolerance 52/52）、规范文本序列化往返、区间证书与覆盖关系、诊断状态分类、非法输入拒绝。
+- **未覆盖**：形式化正确性、统计收敛保证、所有目标分布与参数设置、安全沙箱、全部编译器与硬件组合。`detmath` 的误差界是工程界而非机器检查证明；R-hat/ESS/MCSE 是点估计，区间认证三态证书只是工程区间包络与既有阈值的分类，均非统计证书或机器检查证明；ESS 在 Geyer pair 区间跨零时使用保守截断界并标注 `ess_conservative = true`；非对称 MH 仅覆盖具体非对称均匀随机游走实现，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；外部对拍为参考实现验证，不是机器检查证明，且当前仅覆盖固定 fixture、未运行 ArviZ；xoshiro256** 是非密码学 PRNG。
 
 详细边界、已知风险与复现方式见 [docs/verification-boundary.md](docs/verification-boundary.md)，包依赖、数据布局与算法说明见 [docs/architecture.md](docs/architecture.md)。
 

@@ -32,9 +32,9 @@
 | `moon test --target wasm --deny-warn` | **70 passed / 0 failed** |
 | `moon test --target wasm-gc --deny-warn` | **70 passed / 0 failed** |
 | `moon test --target js --deny-warn` | **70 passed / 0 failed** |
-| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | 本次整数骨架规格变更待手动验证（上一已记录基线 37 passed / 0 failed） |
+| `moon test --target native --deny-warn`（经 `scripts/env.ps1` 激活 MSVC） | **70 passed / 0 failed**（Windows x64 + MSVC `14.44.35207`） |
 
-说明：原有 67 个测试保留；新增 3 个 `proof` 整数骨架模型桥接测试，wasm / wasm-gc / js 三后端实测 70 passed / 0 failed。native 与 `scripts/verify.ps1` 需由人工按下方命令验证。
+说明：原有 67 个测试保留；新增 3 个 `proof` 整数骨架模型桥接测试；wasm / wasm-gc / js / native 四后端与 `pwsh -File .\scripts\verify.ps1` 实测 70 passed / 0 failed（Windows x64 + MSVC `14.44.35207`）；`moon fmt --check`、`moon check --deny-warn` 通过。
 
 ### 2.2 分模块测试覆盖
 
@@ -54,7 +54,7 @@
 
 ### 2.3 跨后端 golden 事实
 
-以下配置产生相同的链哈希与诊断哈希并在测试中硬编码校验（原有两项覆盖 wasm / wasm-gc / js / native 四后端基线；本次新增非对称配置已在 wasm / wasm-gc / js 实测一致，native 待手动验证）：
+以下配置产生相同的链哈希与诊断哈希并在测试中硬编码校验（原有两项覆盖 wasm / wasm-gc / js / native 四后端基线；本次新增非对称配置已在 wasm / wasm-gc / js / native 四后端实测一致）：
 
 | 实验 | 配置 | 链哈希（FNV-1a 64） | 诊断哈希（FNV-1a 64） |
 | --- | --- | --- | --- |
@@ -64,7 +64,7 @@
 
 对应 `DiagnosticReport` 状态均为 `trusted`（阈值：R-hat ≤ 1.01 且 ESS ≥ 400；该分类是启发式标签，不是统计证书）。
 
-混合精度实验套件固定配置 golden（`experiment/mixed_precision_test.mbt` 硬编码断言；wasm / wasm-gc / js 三后端实测一致，native 待手动验证）：
+混合精度实验套件固定配置 golden（`experiment/mixed_precision_test.mbt` 硬编码断言；wasm / wasm-gc / js / native 四后端实测一致）：
 
 | 实验 | 精度模式 | 接受率 | 链哈希（FNV-1a 64） | 诊断哈希（FNV-1a 64） | 规范文本哈希（FNV-1a 64） |
 | --- | --- | --- | --- | --- | --- |
@@ -77,7 +77,7 @@
 
 以上 6 条记录整体证书状态均为 `failed`（原因 `rhat_above_threshold`），所有参数的 R-hat/ESS/MCSE 点估计均落入对应工程区间（覆盖标记 `inside`，未出现保守 ESS）；输出同时记录区间上下界、原因码与覆盖标记。
 
-区间认证证书另有固定 golden 哈希，在 wasm / wasm-gc / js 三后端一致（`diag/certificate_test.mbt` 中硬编码断言）：
+区间认证证书另有固定 golden 哈希，在 wasm / wasm-gc / js / native 四后端一致（`diag/certificate_test.mbt` 中硬编码断言）：
 
 | 证书场景 | 配置 | 状态 | 证书哈希（FNV-1a 64） |
 | --- | --- | --- | --- |
@@ -105,7 +105,7 @@
 | RNG 整数运算 | `next_below_pre`、`next_below_post`、`next_below_value_accepted`、`next_below_range_model`、`next_below_result_range_lemma`；`rejection_sample_model` 使用 `proof_axiomatized: true` 显式标注 trusted surface |
 | 沙箱配置 | `sandbox_dimension_valid_model`、`sandbox_quota_valid_model`、`sandbox_config_valid_model` 与 `sandbox_config_positive_invariants`：维度/链参数/配额正向约束与 `burn_in >= 0` |
 
-- 已通过类型/语法检查：`moon check --deny-warn` 通过（0 警告），`.mbtp` 逻辑声明与 `.mbt` 契约均通过检查；3 个桥接测试通过，wasm / wasm-gc / js 三后端测试总数为 70 passed / 0 failed。**`moon check` 通过不等于证明完成。**
+- 已通过类型/语法检查：`moon check --deny-warn` 通过（0 警告），`.mbtp` 逻辑声明与 `.mbt` 契约均通过检查；3 个桥接测试通过，wasm / wasm-gc / js / native 四后端测试总数为 70 passed / 0 failed。**`moon check` 通过不等于证明完成。**
 - 待求解器证明：`chain_offset_nonnegative`、`chain_offset_below_total`、`next_below_result_range_lemma` 以及所有函数的 `proof_require` / `proof_ensure`、局部 `proof_assert` 与循环 `proof_invariant` 义务均尚未被求解器证明。`rejection_sample_model` 标记为 `proof_axiomatized: true`，属于显式 trusted surface（不伪装为已证明）。
 - 本机 `moon prove` 实际状态：`moon prove proof`（以及 `moon prove proof --output-json`）实际退出码 `-1`，报错：`failed to locate any SMT solver for moon prove: searched for alt-ergo, cvc5, z3 in PATH... Install at least one of: Alt-Ergo, CVC5, Z3.`；PATH 中也未找到 `why3`、`z3`、`cvc5`、`alt-ergo`。因此未产生任何证明成功结果，全部目标保留为待证明。
 - 安装依赖后的手动命令（Why3 推荐 `1.7.2`，至少安装 Alt-Ergo / CVC5 / Z3 之一）：
@@ -144,11 +144,11 @@ moon prove proof --output-json
 
 ### 3.3 跨后端 bit-exact 的边界
 
-- 当前实测环境为 Windows x64 + MSVC + MoonBit `0.1.20261207` 的四个后端；Linux / macOS native 及其他编译器版本依赖 CI 验证。
+- 当前实测环境为 Windows x64 + MSVC `14.44.35207` + MoonBit `0.1.20261207` 的四个后端；Linux / macOS native 及其他编译器版本依赖 CI 验证。
 - 编译器若启用 FMA 收缩或改变浮点优化假设，可能改变最低位；测试中的 golden 哈希会暴露回归，但这不是对任意工具链的证明。
 - JS 后端的浮点语义依赖宿主引擎对 IEEE-754 double 的实现；未测试所有浏览器/Node 版本。
-- 非对称 MH 新 golden 仅在 wasm / wasm-gc / js 三后端实测一致；native 与 Windows MSVC 组合需按复现命令手动验证。
-- 混合精度套件 golden 仅在 wasm / wasm-gc / js 三后端实测一致；native、硬件 f16/f32 或平台 `Float` 行为未验证，软件模拟不等价于硬件低精度运算。
+- 非对称 MH 新 golden 在 wasm / wasm-gc / js / native 四后端实测一致；Windows MSVC 组合由 `scripts/verify.ps1` 验证。
+- 混合精度套件 golden 在 wasm / wasm-gc / js / native 四后端实测一致；硬件 f16/f32 或平台 `Float` 行为未验证，软件模拟不等价于硬件低精度运算。
 
 ### 3.4 随机数与安全
 
@@ -197,7 +197,7 @@ python tools/gen_reference.py --output tools/reference_fixture.json
 moon run tools/parity_check -- tools/reference_fixture.json
 ```
 
-本次整数骨架规格变更的本地三后端验证与 native 手动验证命令：
+四后端与 `scripts/verify.ps1` 复现命令：
 
 ```powershell
 moon fmt --check

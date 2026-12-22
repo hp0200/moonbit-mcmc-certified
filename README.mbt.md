@@ -145,13 +145,14 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 | `diag/` | split R-hat、Geyer initial positive sequence ESS、MCSE、`DiagnosticReport`、`DiagnosticStatus`、区间认证 `CertifiedDiagnosticReport` / 三态证书与测试 |
 | `experiment/` | 2D Gaussian MH、2D Ising checkerboard Gibbs、`ExperimentResult`、混合精度与误差传播实验套件、golden 哈希与测试 |
 | `cmd/main/` | 最小可执行演示入口，`moon run cmd/main`；`moon run cmd/main -- experiment` 运行混合精度实验套件 |
+| `bench/` | 跨后端混合精度性能基准入口，复用 `experiment` 固定 6 配置套件，输出链/诊断哈希、接受率、证书状态与墙钟耗时 |
 | `parity/` | Python 参考 fixture 解析与差异报告：精确/容差比较、缺失 fixture 显式 skipped、损坏输入拒绝与测试 |
 | `sandbox/` | 最小 Wasm/Agent 沙箱执行接口原型：配置/能力/配额声明、请求/结果、审计日志、显式错误、可替换 `SandboxBackend` 与确定性顺序降级后端及测试 |
 | `proof/` | 整数骨架形式化规格：`.mbtp` 谓词/引理、带 `proof_*` 契约的整数模型、3 个桥接测试；`moon check` 检查通过，`moon prove` 待安装 Why3/SMT solver |
 | `tools/` | `gen_reference.py` Python 参考生成器、`reference_fixture.json` 样本 fixture、`parity_check/` MoonBit 对拍 CLI |
 | `scripts/env.ps1` | 自动探测并激活 Visual Studio/MSVC 开发者环境，验证 `cl.exe` |
 | `scripts/verify.ps1` | 运行 `moon fmt --check`、`moon check --deny-warn` 与四后端测试矩阵 |
-| `docs/` | `architecture.md`（包依赖与数据流）、`verification-boundary.md`（已验证/未覆盖边界） |
+| `docs/` | `architecture.md`（包依赖与数据流）、`verification-boundary.md`（已验证/未覆盖边界）、`BENCHMARK.md`（性能基准参考结果）、`RELEASE_NOTES.md`（v0.2.0 发布说明） |
 | `.github/workflows/stable_check.yml` | 3 个 OS × 4 个后端的跨后端验证工作流 |
 | `README.md`、`README.mbt.md`、`LICENSE` | 项目说明（两份 README 同步）、Apache License 2.0 |
 
@@ -355,6 +356,23 @@ moon run cmd/main -- experiment
 python tools/gen_reference.py --output tools/reference_fixture.json
 moon run tools/parity_check -- tools/reference_fixture.json
 ```
+
+## ⚡ 性能基准
+
+跨后端混合精度性能基准入口位于 `bench/`，复用 `experiment` 的固定 6 配置套件（2D Gaussian MH / 2D Ising Gibbs × `f64` / `sim_f32` / `sim_f16`），不改变链结果、公开 API 或既有 golden 哈希。
+
+```powershell
+moon run --release bench
+moon run --release --target wasm bench
+moon run --release --target wasm-gc bench
+moon run --release --target js bench
+. .\scripts\env.ps1
+moon run --release --target native bench
+# 可选：指定每个配置的重复次数（默认 20）
+moon run --release --target wasm bench -- 50
+```
+
+每条输出记录模型、精度、seed、n_chains、n_steps、burn_in、重复次数、实际耗时（`env.now()` 毫秒粒度）、链哈希、接受率、诊断状态/哈希与证书状态；参考结果、计时环境与波动说明见 [docs/BENCHMARK.md](docs/BENCHMARK.md)。计时结果不写入单元测试断言，仅作机器/后端相关的参考，不构成统计收敛证明或生产性能保证。发布说明见 [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)。
 
 ## 🎯 定位与价值
 

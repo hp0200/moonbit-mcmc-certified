@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hp0200/moonbit-mcmc-certified/parity"
+
+// Values
+pub fn evaluate_fixture(String) -> ParityDiffReport
+
+pub fn parity_missing_fixture(String) -> ParityDiffReport
+
+// Errors
+
+// Types and methods
+pub struct ParityDiffReport {
+  // private fields
+}
+pub fn ParityDiffReport::exact_passed(Self) -> Int32
+pub fn ParityDiffReport::exact_total(Self) -> Int32
+pub fn ParityDiffReport::failures(Self) -> Array[String]
+pub fn ParityDiffReport::is_passed(Self) -> Bool
+pub fn ParityDiffReport::max_abs_error(Self) -> Double
+pub fn ParityDiffReport::max_rel_error(Self) -> Double
+pub fn ParityDiffReport::skipped_reason(Self) -> String?
+pub fn ParityDiffReport::status(Self) -> ParityStatus
+pub fn ParityDiffReport::summary(Self) -> String
+pub fn ParityDiffReport::tolerance_passed(Self) -> Int32
+pub fn ParityDiffReport::tolerance_total(Self) -> Int32
+
+pub(all) enum ParityStatus {
+  ParityPassed
+  ParityFailed
+  ParitySkipped
+  ParityInvalid
+}
+pub fn ParityStatus::label(Self) -> String
+
+// Type aliases
+
+// Traits

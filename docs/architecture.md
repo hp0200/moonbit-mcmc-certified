@@ -11,6 +11,7 @@ chain      （仅 core）
 kernel     -> rng, detmath, chain
 diag       -> chain, detmath
 experiment -> chain, detmath, diag, kernel, rng
+sandbox    -> chain, diag, experiment, kernel
 ```
 
 设计原则：
@@ -18,6 +19,7 @@ experiment -> chain, detmath, diag, kernel, rng
 - 零外部依赖，仅使用 MoonBit core。
 - 依赖方向单向，无循环依赖。
 - `kernel` 不依赖 `diag` / `experiment`；`diag` 只依赖只读链数据与确定性数学。
+- `sandbox` 仅作为上层接口原型与顺序降级后端，复用既有实验/诊断入口，不改变既有采样、诊断与序列化语义。
 - 根包只保留模块元数据与测试入口，避免与子包冲突。
 
 ## 2. 数据模型与布局
@@ -113,10 +115,19 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 - 序列化与入口：每条记录序列化为 `MPX1` 规范文本（所有 Double 与哈希按原始 IEEE-754 位模式的十六进制记录），支持 `to_text` / `from_text` 往返、损坏输入拒绝与 FNV-1a `text_hash`；`moon run cmd/main -- experiment` 运行固定 6 配置套件并输出规范文本，`moon run cmd/main` 默认输出保持兼容。
 - 边界：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖标记只表达点估计与工程区间包的包含关系，不构成统计收敛证明；未进行 Python/SciPy 等外部参考实现对拍。
 
-## 7. M1+ 扩展路线（规划，未实现）
+## 7. 沙箱执行接口原型（`sandbox`）
+
+- 依赖：`sandbox -> chain, diag, experiment, kernel`（通过 `experiment` 复用采样与诊断路径）。
+- 类型与策略：`SandboxConfig` 描述模型（当前仅 `Gaussian2DMH`）、维度、精度模式、种子、链参数以及声明式 `SandboxQuota` / `SandboxCapabilities`；`SandboxRequest`、`SandboxResult`、`SandboxFailure`、`SandboxExecutionStatus` 与 `SandboxError` 分别描述请求、结果、失败审计和显式错误。`SandboxBackend` 是开放的策略 trait，预留给后续 Wasm 组件/宿主运行时实现。
+- 规范序列化：`SandboxConfig::to_text` / `from_text` 使用 `SBX1` 文本格式，`SandboxAuditLog::to_text` / `from_text` 使用 `AUD1` 文本格式；`hash` 为对规范文本的 FNV-1a 64 位指纹。解析拒绝损坏或不一致输入。
+- 顺序降级后端：`InProcessBackend` 校验请求与配置，在 `PrecisionF64` 下直接路由到 `experiment.run_gaussian_mh`，再调用 `diag.diagnose_certified` 生成证书；输出链、诊断报告、证书及哈希与直接调用逐位一致。`sim_f32` / `sim_f16` 当前显式返回 `unsupported_precision`。
+- 审计日志：记录请求 ID、后端名、请求摘要、配置哈希、执行状态、链哈希、诊断哈希、证书哈希、证书状态与错误原因（失败路径链/证书哈希为空）；哈希确定性可复算。
+- 边界：配额与能力字段仅为声明元数据，后端不强制文件系统/网络/模块限制或资源上限；不启动真实 Wasm 宿主，不提供操作系统级安全隔离；当前只是接口原型与确定性顺序降级后端，后续 Wasm 宿主接入需单独实现并验证。
+
+## 8. M1+ 扩展路线（规划，未实现）
 
 - 形式化验证边界：为确定性数学内核与区间外扩提供独立证明工件或机器检查证书。
 - 诊断增强：rank-normalized split-R-hat、Pareto-smoothed IS、与 Stan/ArviZ 的对照测试与覆盖保证研究。
 - 采样器扩展：自适应 MH、HMC/NUTS、并行回火、离散模型与分层模型；更多非对称提议族与理论分析仍属后续扩展。
 - 平台与工具链：Linux/macOS native 的 bit-exact 验证矩阵、更多 MoonBit 版本兼容测试。
-- Wasm / Agent 沙箱：资源限制、能力策略与可审计执行日志。
+- Wasm / Agent 沙箱：真实 Wasm 组件/宿主运行时、操作系统级隔离、强制资源配额与权限策略执行（当前仅有接口原型与顺序降级后端）。

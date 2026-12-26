@@ -39,9 +39,7 @@ pub fn run_mixed_precision_suite() -> Result[Array[MixedPrecisionRecord], @kerne
 // Errors
 
 // Types and methods
-pub struct ExperimentResult {
-  // private fields
-}
+type ExperimentResult
 pub fn ExperimentResult::chain_hash(Self) -> UInt64
 pub fn ExperimentResult::chains(Self) -> @chain.Chains
 pub fn ExperimentResult::diagnostic_hash(Self) -> UInt64
@@ -55,17 +53,13 @@ pub(all) enum IntervalCoverage {
 }
 pub fn IntervalCoverage::label(Self) -> String
 
-pub struct IsingGibbs {
-  // private fields
-}
+type IsingGibbs
 pub fn IsingGibbs::beta(Self) -> Double
 pub fn IsingGibbs::new(Int32, Double) -> Self
 pub fn IsingGibbs::size(Self) -> Int32
 pub impl @kernel.GibbsSampler for IsingGibbs
 
-pub struct MixedPrecisionConfig {
-  // private fields
-}
+type MixedPrecisionConfig
 pub fn MixedPrecisionConfig::beta(Self) -> Double
 pub fn MixedPrecisionConfig::burn_in(Self) -> Int32
 pub fn MixedPrecisionConfig::gaussian(UInt64, PrecisionMode, Int32, Int32, Int32, Double) -> Self
@@ -85,9 +79,7 @@ pub(all) enum MixedPrecisionModel {
 pub fn MixedPrecisionModel::kernel_label(Self) -> String
 pub fn MixedPrecisionModel::label(Self) -> String
 
-pub struct MixedPrecisionParameterRecord {
-  // private fields
-}
+type MixedPrecisionParameterRecord
 pub fn MixedPrecisionParameterRecord::certificate_reason(Self) -> String
 pub fn MixedPrecisionParameterRecord::certificate_status(Self) -> String
 pub fn MixedPrecisionParameterRecord::ess(Self) -> Double
@@ -102,9 +94,7 @@ pub fn MixedPrecisionParameterRecord::r_hat_coverage(Self) -> IntervalCoverage
 pub fn MixedPrecisionParameterRecord::r_hat_interval(Self) -> @detmath.Interval?
 pub fn MixedPrecisionParameterRecord::underlying_status(Self) -> String
 
-pub struct MixedPrecisionRecord {
-  // private fields
-}
+type MixedPrecisionRecord
 pub fn MixedPrecisionRecord::acceptance_rate(Self) -> Double
 pub fn MixedPrecisionRecord::chain_hash(Self) -> UInt64
 pub fn MixedPrecisionRecord::config(Self) -> MixedPrecisionConfig

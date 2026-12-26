@@ -7,9 +7,7 @@ pub fn splitmix64(UInt64) -> UInt64
 // Errors
 
 // Types and methods
-pub struct Rng {
-  // private fields
-}
+type Rng
 pub fn Rng::clone(Self) -> Self
 pub fn Rng::from_bytes(Bytes) -> Self?
 pub fn Rng::from_seed(UInt64) -> Self

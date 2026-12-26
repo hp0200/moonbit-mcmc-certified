@@ -33,12 +33,12 @@ pub(open) trait AsymmetricProposalStrategy {
 /// `left_scale != right_scale` the proposal is asymmetric. The analytic log
 /// density is `-dim * det_log(left_scale + right_scale)` inside the support
 /// and `-infinity` (zero density) outside it.
-pub struct AsymmetricRandomWalkProposal {
-  priv dim : Int32
-  priv left_scale : Double
-  priv right_scale : Double
-  priv valid : Bool
-  priv log_normalizer : Double
+struct AsymmetricRandomWalkProposal {
+  dim : Int32
+  left_scale : Double
+  right_scale : Double
+  valid : Bool
+  log_normalizer : Double
 }
 
 ///|

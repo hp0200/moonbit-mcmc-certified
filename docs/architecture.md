@@ -115,7 +115,7 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 - 量化作用点：2D Gaussian MH 对提议状态与目标对数密度做量化；2D Ising Gibbs 对条件概率 `p_plus` 与记录的磁化强度/能量观测值做量化；`rng` 整数流与每链种子派生不变。基线 `PrecisionF64` 的链哈希/诊断哈希与既有 `run_gaussian_mh` / `run_ising_gibbs` 对齐。
 - 记录与证书：`MixedPrecisionRecord` 保存配置元数据（seed、model、kernel、precision、n_chains、n_steps、burn_in、模型参数、接受率口径）、接受率（MH 为 post-burn-in 提议接受比例；Gibbs sweep 固定记 1.0）、链哈希、诊断哈希、`diagnose` 点估计与 `diagnose_certified` 三态证书状态/原因/区间上下界/`ess_conservative`，以及每个参数的 `r_hat` / `ess` / `mcse` 区间覆盖标记（`inside` / `outside` / `unavailable`）。ESS 保守时只检查下界侧。
 - 序列化与入口：每条记录序列化为 `MPX1` 规范文本（所有 Double 与哈希按原始 IEEE-754 位模式的十六进制记录），支持 `to_text` / `from_text` 往返、损坏输入拒绝与 FNV-1a `text_hash`；`moon run cmd/main -- experiment` 运行固定 6 配置套件并输出规范文本，`moon run cmd/main` 默认输出保持兼容。
-- 边界：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖标记只表达点估计与工程区间包的包含关系，不构成统计收敛证明；未进行 Python/SciPy 等外部参考实现对拍。
+- 边界：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖标记只表达点估计与工程区间包的包含关系，不构成统计收敛证明；混合精度套件未做外部对拍；外部参考对拍由 `parity/` + `tools/` 基于 Python/NumPy 固定 fixture 完成；SciPy/ArviZ 公式级对拍仍为后续。
 
 ## 7. 沙箱执行接口原型（`sandbox`）
 

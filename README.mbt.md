@@ -9,6 +9,16 @@
 
 > 项目名中的 `certified` 代表验证纪律与研究目标，而不是对当前能力的超额声明。M0 已实现、已测试与未证明的边界见 [docs/verification-boundary.md](docs/verification-boundary.md)。
 
+## 📚 文档导航
+
+- [docs/architecture.md](docs/architecture.md)：包依赖、数据模型、确定性策略与扩展边界。
+- [docs/verification-boundary.md](docs/verification-boundary.md)：已证明 / 已测试 / 未覆盖边界与复现命令。
+- [docs/ACCEPTANCE_EVIDENCE.md](docs/ACCEPTANCE_EVIDENCE.md)：12 月计划 7 项到文件、测试、命令与实测结果的证据映射。
+- [docs/DEVELOPMENT_RETROSPECTIVE.md](docs/DEVELOPMENT_RETROSPECTIVE.md)：开发复盘、关键架构决策、AI 工具角色与开源参考边界。
+- [docs/BENCHMARK.md](docs/BENCHMARK.md)：跨后端性能基准参考结果。
+- [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)：v0.2.0 发布说明。
+- [CHANGELOG.md](CHANGELOG.md)：版本变更记录。
+
 ## 🚀 快速开始
 
 ### 环境要求
@@ -152,7 +162,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 | `tools/` | `gen_reference.py` Python 参考生成器、`reference_fixture.json` 样本 fixture、`parity_check/` MoonBit 对拍 CLI |
 | `scripts/env.ps1` | 自动探测并激活 Visual Studio/MSVC 开发者环境，验证 `cl.exe` |
 | `scripts/verify.ps1` | 运行 `moon fmt --check`、`moon check --deny-warn` 与四后端测试矩阵 |
-| `docs/` | `architecture.md`（包依赖与数据流）、`verification-boundary.md`（已验证/未覆盖边界）、`BENCHMARK.md`（性能基准参考结果）、`RELEASE_NOTES.md`（v0.2.0 发布说明） |
+| `docs/` | `architecture.md`（包依赖与数据流）、`verification-boundary.md`（已验证/未覆盖边界）、`DEVELOPMENT_RETROSPECTIVE.md`（开发复盘与架构决策）、`ACCEPTANCE_EVIDENCE.md`（12 月计划证据映射）、`BENCHMARK.md`（性能基准参考结果）、`RELEASE_NOTES.md`（v0.2.0 发布说明） |
 | `.github/workflows/stable_check.yml` | 3 个 OS × 4 个后端的跨后端验证工作流 |
 | `README.md`、`README.mbt.md`、`LICENSE` | 项目说明（两份 README 同步）、Apache License 2.0 |
 
@@ -218,6 +228,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 - 容差写入 fixture：`det_exp` abs `1e-15` / rel `1e-12`，`det_log` abs `1e-14` / rel `1e-12`，`det_sqrt` abs `1e-15` / rel `1e-12`（基于 `ApproxError` 工程界加少量余量）；诊断量 abs `1e-12` / rel `1e-9`（基于 `det_sqrt` 工程界与不同求和顺序/参考实现的保守跨实现容差，不是形式化误差界）。
 - `parity` 包将精确比较（整数、哈希、规范链字节、位模式、特殊值分类）与容差比较（detmath/统计量）分离，输出通过/失败项、最大绝对/相对误差；缺失 fixture 显式 `skipped` / `dependency_missing`，损坏或不支持版本返回 `invalid`，不伪装通过。MoonBit 测试只读取已提交的 fixture 快照（`reference_fixture_data_test.mbt`），不启动 Python 子进程，三后端可直接运行；`tools/parity_check` CLI 读取 `tools/reference_fixture.json`。
 - 对拍 CLI：`moon run tools/parity_check -- tools/reference_fixture.json`；本次真实 fixture 评估结果 `status=passed`，`exact=73/73`，`tolerance=52/52`，`max_abs_error≈4.44e-16`，`max_rel_error≈1.63e-16`，`failures=0`；缺失 fixture 返回 `status=skipped`。
+- 目标限制：`tools/parity_check/moon.pkg` 设置 `supported_targets = "+native+wasm"`，因此 `tools/parity_check` CLI 仅支持 `native` / `wasm` 目标（默认 `wasm` 可直接运行，Windows native 需先激活 MSVC）；`wasm-gc` / `js` 仅运行读取嵌入快照的 `parity` 包测试。
 - 边界：外部对拍为参考实现验证，不是机器检查证明；当前仅覆盖固定 fixture 与指定输入范围；SciPy 仅记录版本，未使用其内置 R-hat/ESS 公式（SciPy 未提供对应 split R-hat / Geyer ESS 实现），ArviZ 未安装故未运行，无伪造外部结果。
 
 **沙箱执行接口原型（`sandbox/`）**
@@ -232,7 +243,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 
 - `proof/moon.pkg` 启用 `proof_enabled = true`；`proof/integer_spec.mbtp` 记录 `Chains` 扁平化索引边界、序列化维度/长度正整数与不越界约束、`next_below` 前置/后置条件、`SandboxConfig` 维度/配额正向约束、循环 `proof_invariant` 与相关引理；`proof/integer_model.mbt` 提供带 `proof_require` / `proof_ensure` / `proof_assert` / `proof_axiomatized` / `proof_reasoning` 契约的可执行整数模型。
 - `proof/integer_model_test.mbt` 以 3 个固定样例桥接现有 `chain` / `rng` / `sandbox` 行为与整数模型；现有运行时公开 API、chain 序列化格式与既有 golden 哈希保持不变。
-- 边界：`.mbtp` 与契约目前仅通过 `moon check --deny-warn` 的类型/语法检查；本机缺少 Why3 与 Z3/CVC5/Alt-Ergo，`moon prove` 实际因缺少 SMT solver 失败，所有引理与契约仍为待求解器证明目标，不写成已证明；`rejection_sample_model` 显式标记 `proof_axiomatized: true` 作为 trusted surface。IEEE-754 浮点、区间包含、统计诊断、混合精度与沙箱隔离/配额强制不在本次形式化范围内。
+- 边界：`.mbtp` 与契约目前仅通过 `moon check --deny-warn` 的类型/语法检查；`moon prove` 需手动安装 Why3（推荐 `1.7.2`）与至少一个外部 SMT solver（`Z3` / `CVC5` / `Alt-Ergo`），本机当前缺少这些工具，`moon prove` 实际因缺少 SMT solver 失败，所有引理与契约仍为待求解器证明目标，不写成已证明；`rejection_sample_model` 显式标记 `proof_axiomatized: true` 作为 trusted surface。IEEE-754 浮点、区间包含、统计诊断、混合精度与沙箱隔离/配额强制不在本次形式化范围内。
 
 **工程与 CI**
 
@@ -337,7 +348,7 @@ wasm / wasm-gc / js / native 四后端各 **70 passed / 0 failed**；`moon fmt -
 | --- | --- | --- | --- |
 | `stable-check` / `verify (<os>, <backend>)` | `ubuntu-latest`、`macos-latest`、`windows-latest` × `wasm`、`wasm-gc`、`js`、`native`，共 12 个矩阵项；每项运行 `moon fmt --check`、`moon check --deny-warn`、`moon test --target <backend> --deny-warn` | `moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100`；Windows native 使用 `ilammy/msvc-dev-cmd@v1` 并检查 `where cl`；Linux native 安装 `build-essential` 并检查 `cc --version`；macOS native 检查本地 C 编译器 | `continue-on-error: false`，任一步骤非零退出即该矩阵项失败；`fail-fast: false` 仅避免一个矩阵项失败时取消其余项 |
 
-工作流已配置；当前仓库的远端 CI 实际运行结果需在推送后查看。
+GitHub Actions `stable-check` 已在当前仓库实际运行成功（基线提交 `50d29c1`，3 OS × 4 后端 12 个矩阵项通过）；后续改动仍以实际 CI 运行结果为准。
 
 ### 本地复现命令（PowerShell）
 

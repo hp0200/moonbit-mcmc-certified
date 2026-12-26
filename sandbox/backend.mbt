@@ -7,8 +7,8 @@
 /// Wasm runtime, enforce quotas, or enforce declared capability restrictions.
 
 ///|
-pub struct InProcessBackend {
-  priv label : String
+struct InProcessBackend {
+  label : String
 }
 
 ///|

@@ -6,10 +6,10 @@
 /// parameter: `((chain * n_steps) + step) * n_params + param`.
 
 ///|
-pub struct ChainMetadata {
-  priv seed : UInt64
-  priv model_name : String
-  priv kernel_name : String
+struct ChainMetadata {
+  seed : UInt64
+  model_name : String
+  kernel_name : String
 }
 
 ///|
@@ -47,12 +47,12 @@ pub fn ChainMetadata::bitwise_equal(
 }
 
 ///|
-pub struct Chains {
-  priv n_chains : Int32
-  priv n_steps : Int32
-  priv n_params : Int32
-  priv data : FixedArray[Double]
-  priv metadata : ChainMetadata
+struct Chains {
+  n_chains : Int32
+  n_steps : Int32
+  n_params : Int32
+  data : FixedArray[Double]
+  metadata : ChainMetadata
 }
 
 ///|

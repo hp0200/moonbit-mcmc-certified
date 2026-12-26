@@ -82,11 +82,11 @@ pub fn ess_trust_threshold() -> Double {
 
 ///|
 /// Point estimates and trust classification for one parameter.
-pub struct ParameterDiagnostic {
-  priv r_hat : Double
-  priv ess : Double
-  priv mcse : Double
-  priv status : DiagnosticStatus
+struct ParameterDiagnostic {
+  r_hat : Double
+  ess : Double
+  mcse : Double
+  status : DiagnosticStatus
 }
 
 ///|
@@ -113,14 +113,14 @@ pub fn ParameterDiagnostic::status(
 
 ///|
 /// Structured diagnostic report for all parameters in a chain container.
-pub struct DiagnosticReport {
-  priv parameters : FixedArray[ParameterDiagnostic]
-  priv overall : DiagnosticStatus
-  priv n_chains : Int32
-  priv n_steps : Int32
-  priv n_params : Int32
-  priv r_hat_threshold : Double
-  priv ess_threshold : Double
+struct DiagnosticReport {
+  parameters : FixedArray[ParameterDiagnostic]
+  overall : DiagnosticStatus
+  n_chains : Int32
+  n_steps : Int32
+  n_params : Int32
+  r_hat_threshold : Double
+  ess_threshold : Double
 }
 
 ///|

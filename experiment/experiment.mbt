@@ -3,11 +3,11 @@
 /// chain storage, and diagnostics.
 
 ///|
-pub struct ExperimentResult {
-  priv chains : @chain.Chains
-  priv report : @diag.DiagnosticReport
-  priv chain_hash : UInt64
-  priv diagnostic_hash : UInt64
+struct ExperimentResult {
+  chains : @chain.Chains
+  report : @diag.DiagnosticReport
+  chain_hash : UInt64
+  diagnostic_hash : UInt64
 }
 
 ///|
@@ -80,9 +80,9 @@ pub fn run_gaussian_mh(
 /// Checkerboard Gibbs sampler for the 2D Ising model with periodic boundary
 /// conditions and unit coupling. The Hamiltonian is
 /// `H = -sum_{<ij>} s_i s_j` with spins `s_i in {-1, +1}`.
-pub struct IsingGibbs {
-  priv size : Int32
-  priv beta : Double
+struct IsingGibbs {
+  size : Int32
+  beta : Double
 }
 
 ///|

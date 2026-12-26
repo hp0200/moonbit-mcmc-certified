@@ -18,9 +18,7 @@ pub fn[P : AsymmetricProposalStrategy] run_mh_asymmetric(P, (FixedArray[Double])
 // Errors
 
 // Types and methods
-pub struct AsymmetricRandomWalkProposal {
-  // private fields
-}
+type AsymmetricRandomWalkProposal
 pub fn AsymmetricRandomWalkProposal::dim(Self) -> Int32
 pub fn AsymmetricRandomWalkProposal::is_valid(Self) -> Bool
 pub fn AsymmetricRandomWalkProposal::left_scale(Self) -> Double
@@ -37,9 +35,7 @@ pub(all) enum KernelError {
   KernelErrorInvalidProposalDensity
 }
 
-pub struct RandomWalkProposal {
-  // private fields
-}
+type RandomWalkProposal
 pub fn RandomWalkProposal::dim(Self) -> Int32
 pub fn RandomWalkProposal::new(Int32, Double) -> Self
 pub fn RandomWalkProposal::scale(Self) -> Double

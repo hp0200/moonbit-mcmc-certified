@@ -88,11 +88,11 @@ pub fn SandboxError::label(self : SandboxError) -> String {
 /// These values are recorded and serialized as part of the request policy.
 /// The prototype backend does not enforce them as runtime memory, CPU, time,
 /// or allocation limits.
-pub struct SandboxQuota {
-  priv max_chains : Int32
-  priv max_steps : Int32
-  priv max_total_samples : Int32
-  priv max_output_bytes : Int32
+struct SandboxQuota {
+  max_chains : Int32
+  max_steps : Int32
+  max_total_samples : Int32
+  max_output_bytes : Int32
 }
 
 ///|
@@ -186,11 +186,11 @@ fn sandbox_sorted_copy(values : Array[String]) -> Array[String] {
 /// Fields are declarative metadata recorded in configuration and audit logs.
 /// The prototype backend does not enforce filesystem, network, or module
 /// restrictions.
-pub struct SandboxCapabilities {
-  priv allowed_modules : Array[String]
-  priv allowed_operations : Array[String]
-  priv allow_filesystem : Bool
-  priv allow_network : Bool
+struct SandboxCapabilities {
+  allowed_modules : Array[String]
+  allowed_operations : Array[String]
+  allow_filesystem : Bool
+  allow_network : Bool
 }
 
 ///|
@@ -260,16 +260,16 @@ pub fn SandboxCapabilities::is_valid(self : SandboxCapabilities) -> Bool {
 }
 
 ///|
-pub struct SandboxConfig {
-  priv model : SandboxModel
-  priv dimension : Int32
-  priv precision : @experiment.PrecisionMode
-  priv seed : UInt64
-  priv n_chains : Int32
-  priv n_steps : Int32
-  priv burn_in : Int32
-  priv quota : SandboxQuota
-  priv capabilities : SandboxCapabilities
+struct SandboxConfig {
+  model : SandboxModel
+  dimension : Int32
+  precision : @experiment.PrecisionMode
+  seed : UInt64
+  n_chains : Int32
+  n_steps : Int32
+  burn_in : Int32
+  quota : SandboxQuota
+  capabilities : SandboxCapabilities
 }
 
 ///|
@@ -398,9 +398,9 @@ pub fn SandboxConfig::bitwise_equal(
 }
 
 ///|
-pub struct SandboxRequest {
-  priv request_id : String
-  priv config : SandboxConfig
+struct SandboxRequest {
+  request_id : String
+  config : SandboxConfig
 }
 
 ///|
@@ -438,17 +438,17 @@ pub fn SandboxRequest::summary(self : SandboxRequest) -> String {
 }
 
 ///|
-pub struct SandboxAuditLog {
-  priv request_id : String
-  priv backend_name : String
-  priv request_summary : String
-  priv config_hash : UInt64
-  priv status : SandboxExecutionStatus
-  priv chain_hash : UInt64?
-  priv diagnostic_hash : UInt64?
-  priv certificate_hash : UInt64?
-  priv certificate_status : String?
-  priv error_reason : String?
+struct SandboxAuditLog {
+  request_id : String
+  backend_name : String
+  request_summary : String
+  config_hash : UInt64
+  status : SandboxExecutionStatus
+  chain_hash : UInt64?
+  diagnostic_hash : UInt64?
+  certificate_hash : UInt64?
+  certificate_status : String?
+  error_reason : String?
 }
 
 ///|
@@ -512,9 +512,9 @@ pub fn SandboxAuditLog::bitwise_equal(
 }
 
 ///|
-pub struct SandboxFailure {
-  priv error : SandboxError
-  priv audit : SandboxAuditLog
+struct SandboxFailure {
+  error : SandboxError
+  audit : SandboxAuditLog
 }
 
 ///|
@@ -549,14 +549,14 @@ fn sandbox_failure(
 }
 
 ///|
-pub struct SandboxResult {
-  priv chains : @chain.Chains
-  priv report : @diag.DiagnosticReport
-  priv certificate : @diag.CertifiedDiagnosticReport
-  priv chain_hash : UInt64
-  priv diagnostic_hash : UInt64
-  priv certificate_hash : UInt64
-  priv audit : SandboxAuditLog
+struct SandboxResult {
+  chains : @chain.Chains
+  report : @diag.DiagnosticReport
+  certificate : @diag.CertifiedDiagnosticReport
+  chain_hash : UInt64
+  diagnostic_hash : UInt64
+  certificate_hash : UInt64
+  audit : SandboxAuditLog
 }
 
 ///|

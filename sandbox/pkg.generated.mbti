@@ -14,16 +14,12 @@ pub fn[B : SandboxBackend] execute_sandbox(B?, SandboxRequest) -> Result[Sandbox
 // Errors
 
 // Types and methods
-pub struct InProcessBackend {
-  // private fields
-}
+type InProcessBackend
 pub fn InProcessBackend::label(Self) -> String
 pub fn InProcessBackend::new() -> Self
 pub impl SandboxBackend for InProcessBackend
 
-pub struct SandboxAuditLog {
-  // private fields
-}
+type SandboxAuditLog
 pub fn SandboxAuditLog::backend_name(Self) -> String
 pub fn SandboxAuditLog::bitwise_equal(Self, Self) -> Bool
 pub fn SandboxAuditLog::certificate_hash(Self) -> UInt64?
@@ -39,9 +35,7 @@ pub fn SandboxAuditLog::request_summary(Self) -> String
 pub fn SandboxAuditLog::status(Self) -> SandboxExecutionStatus
 pub fn SandboxAuditLog::to_text(Self) -> String
 
-pub struct SandboxCapabilities {
-  // private fields
-}
+type SandboxCapabilities
 pub fn SandboxCapabilities::allow_filesystem(Self) -> Bool
 pub fn SandboxCapabilities::allow_network(Self) -> Bool
 pub fn SandboxCapabilities::allowed_modules(Self) -> Array[String]
@@ -50,9 +44,7 @@ pub fn SandboxCapabilities::is_valid(Self) -> Bool
 pub fn SandboxCapabilities::new(Array[String], Array[String], Bool, Bool) -> Self
 pub fn SandboxCapabilities::standard() -> Self
 
-pub struct SandboxConfig {
-  // private fields
-}
+type SandboxConfig
 pub fn SandboxConfig::bitwise_equal(Self, Self) -> Bool
 pub fn SandboxConfig::burn_in(Self) -> Int32
 pub fn SandboxConfig::capabilities(Self) -> SandboxCapabilities
@@ -87,9 +79,7 @@ pub(all) enum SandboxExecutionStatus {
 }
 pub fn SandboxExecutionStatus::label(Self) -> String
 
-pub struct SandboxFailure {
-  // private fields
-}
+type SandboxFailure
 pub fn SandboxFailure::audit(Self) -> SandboxAuditLog
 pub fn SandboxFailure::error(Self) -> SandboxError
 
@@ -99,9 +89,7 @@ pub(all) enum SandboxModel {
 pub fn SandboxModel::dimension(Self) -> Int32
 pub fn SandboxModel::label(Self) -> String
 
-pub struct SandboxQuota {
-  // private fields
-}
+type SandboxQuota
 pub fn SandboxQuota::is_valid(Self) -> Bool
 pub fn SandboxQuota::max_chains(Self) -> Int32
 pub fn SandboxQuota::max_output_bytes(Self) -> Int32
@@ -110,9 +98,7 @@ pub fn SandboxQuota::max_total_samples(Self) -> Int32
 pub fn SandboxQuota::new(Int32, Int32, Int32, Int32) -> Self
 pub fn SandboxQuota::standard() -> Self
 
-pub struct SandboxRequest {
-  // private fields
-}
+type SandboxRequest
 pub fn SandboxRequest::config(Self) -> SandboxConfig
 pub fn SandboxRequest::config_hash(Self) -> UInt64
 pub fn SandboxRequest::is_valid(Self) -> Bool
@@ -120,9 +106,7 @@ pub fn SandboxRequest::new(String, SandboxConfig) -> Self
 pub fn SandboxRequest::request_id(Self) -> String
 pub fn SandboxRequest::summary(Self) -> String
 
-pub struct SandboxResult {
-  // private fields
-}
+type SandboxResult
 pub fn SandboxResult::audit(Self) -> SandboxAuditLog
 pub fn SandboxResult::certificate(Self) -> @diag.CertifiedDiagnosticReport
 pub fn SandboxResult::certificate_hash(Self) -> UInt64

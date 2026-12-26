@@ -25,16 +25,16 @@ pub fn ParityStatus::label(self : ParityStatus) -> String {
 }
 
 ///|
-pub struct ParityDiffReport {
-  priv status : ParityStatus
-  priv exact_total : Int32
-  priv exact_passed : Int32
-  priv tolerance_total : Int32
-  priv tolerance_passed : Int32
-  priv max_abs_error : Double
-  priv max_rel_error : Double
-  priv failures : Array[String]
-  priv skipped_reason : String?
+struct ParityDiffReport {
+  status : ParityStatus
+  exact_total : Int32
+  exact_passed : Int32
+  tolerance_total : Int32
+  tolerance_passed : Int32
+  max_abs_error : Double
+  max_rel_error : Double
+  failures : Array[String]
+  skipped_reason : String?
 }
 
 ///|

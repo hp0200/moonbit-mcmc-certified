@@ -72,14 +72,14 @@ pub fn CertificateReason::label(self : CertificateReason) -> String {
 }
 
 ///|
-pub struct ParameterCertificate {
-  priv r_hat_interval : @detmath.Interval?
-  priv mcse_interval : @detmath.Interval?
-  priv ess_interval : @detmath.Interval?
-  priv ess_conservative : Bool
-  priv status : CertificateStatus
-  priv reason : CertificateReason
-  priv underlying_status : DiagnosticStatus
+struct ParameterCertificate {
+  r_hat_interval : @detmath.Interval?
+  mcse_interval : @detmath.Interval?
+  ess_interval : @detmath.Interval?
+  ess_conservative : Bool
+  status : CertificateStatus
+  reason : CertificateReason
+  underlying_status : DiagnosticStatus
 }
 
 ///|
@@ -153,16 +153,16 @@ pub fn ParameterCertificate::bitwise_equal(
 }
 
 ///|
-pub struct CertifiedDiagnosticReport {
-  priv parameters : FixedArray[ParameterCertificate]
-  priv overall_status : CertificateStatus
-  priv overall_reason : CertificateReason
-  priv underlying_status : DiagnosticStatus
-  priv n_chains : Int32
-  priv n_steps : Int32
-  priv n_params : Int32
-  priv r_hat_threshold : Double
-  priv ess_threshold : Double
+struct CertifiedDiagnosticReport {
+  parameters : FixedArray[ParameterCertificate]
+  overall_status : CertificateStatus
+  overall_reason : CertificateReason
+  underlying_status : DiagnosticStatus
+  n_chains : Int32
+  n_steps : Int32
+  n_params : Int32
+  r_hat_threshold : Double
+  ess_threshold : Double
 }
 
 ///|

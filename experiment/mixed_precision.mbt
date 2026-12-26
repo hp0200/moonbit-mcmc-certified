@@ -166,16 +166,16 @@ pub fn quantize_precision(x : Double, mode : PrecisionMode) -> Double {
 }
 
 ///|
-pub struct MixedPrecisionConfig {
-  priv seed : UInt64
-  priv model : MixedPrecisionModel
-  priv precision : PrecisionMode
-  priv n_chains : Int32
-  priv n_steps : Int32
-  priv burn_in : Int32
-  priv proposal_scale : Double
-  priv size : Int32
-  priv beta : Double
+struct MixedPrecisionConfig {
+  seed : UInt64
+  model : MixedPrecisionModel
+  precision : PrecisionMode
+  n_chains : Int32
+  n_steps : Int32
+  burn_in : Int32
+  proposal_scale : Double
+  size : Int32
+  beta : Double
 }
 
 ///|
@@ -275,20 +275,20 @@ pub fn MixedPrecisionConfig::beta(self : MixedPrecisionConfig) -> Double {
 }
 
 ///|
-pub struct MixedPrecisionParameterRecord {
-  priv r_hat : Double
-  priv ess : Double
-  priv mcse : Double
-  priv certificate_status : String
-  priv certificate_reason : String
-  priv underlying_status : String
-  priv ess_conservative : Bool
-  priv r_hat_interval : @detmath.Interval?
-  priv ess_interval : @detmath.Interval?
-  priv mcse_interval : @detmath.Interval?
-  priv r_hat_coverage : IntervalCoverage
-  priv ess_coverage : IntervalCoverage
-  priv mcse_coverage : IntervalCoverage
+struct MixedPrecisionParameterRecord {
+  r_hat : Double
+  ess : Double
+  mcse : Double
+  certificate_status : String
+  certificate_reason : String
+  underlying_status : String
+  ess_conservative : Bool
+  r_hat_interval : @detmath.Interval?
+  ess_interval : @detmath.Interval?
+  mcse_interval : @detmath.Interval?
+  r_hat_coverage : IntervalCoverage
+  ess_coverage : IntervalCoverage
+  mcse_coverage : IntervalCoverage
 }
 
 ///|
@@ -428,15 +428,15 @@ pub fn ess_interval_coverage(
 }
 
 ///|
-pub struct MixedPrecisionRecord {
-  priv config : MixedPrecisionConfig
-  priv acceptance_rate : Double
-  priv chain_hash : UInt64
-  priv diagnostic_hash : UInt64
-  priv overall_certificate_status : String
-  priv overall_certificate_reason : String
-  priv underlying_overall_status : String
-  priv parameters : FixedArray[MixedPrecisionParameterRecord]
+struct MixedPrecisionRecord {
+  config : MixedPrecisionConfig
+  acceptance_rate : Double
+  chain_hash : UInt64
+  diagnostic_hash : UInt64
+  overall_certificate_status : String
+  overall_certificate_reason : String
+  underlying_overall_status : String
+  parameters : FixedArray[MixedPrecisionParameterRecord]
 }
 
 ///|

@@ -6,18 +6,14 @@ package "hp0200/moonbit-mcmc-certified/chain"
 // Errors
 
 // Types and methods
-pub struct ChainMetadata {
-  // private fields
-}
+type ChainMetadata
 pub fn ChainMetadata::bitwise_equal(Self, Self) -> Bool
 pub fn ChainMetadata::kernel_name(Self) -> String
 pub fn ChainMetadata::model_name(Self) -> String
 pub fn ChainMetadata::new(UInt64, String, String) -> Self
 pub fn ChainMetadata::seed(Self) -> UInt64
 
-pub struct Chains {
-  // private fields
-}
+type Chains
 pub fn Chains::bitwise_equal(Self, Self) -> Bool
 pub fn Chains::from_bytes(Bytes) -> Self?
 pub fn Chains::get(Self, Int32, Int32, Int32) -> Double

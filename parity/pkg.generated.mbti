@@ -9,9 +9,7 @@ pub fn parity_missing_fixture(String) -> ParityDiffReport
 // Errors
 
 // Types and methods
-pub struct ParityDiffReport {
-  // private fields
-}
+type ParityDiffReport
 pub fn ParityDiffReport::exact_passed(Self) -> Int32
 pub fn ParityDiffReport::exact_total(Self) -> Int32
 pub fn ParityDiffReport::failures(Self) -> Array[String]

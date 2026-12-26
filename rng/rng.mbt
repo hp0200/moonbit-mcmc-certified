@@ -4,8 +4,8 @@
 /// The generator uses only fixed-width integer operations, so it produces the
 /// same stream on wasm, wasm-gc, js, and native. State serialization is a
 /// canonical 32-byte little-endian encoding of the four 64-bit state words.
-pub struct Rng {
-  priv state : FixedArray[UInt64]
+struct Rng {
+  state : FixedArray[UInt64]
 }
 
 ///|

@@ -43,9 +43,7 @@ pub(all) enum CertificateStatus {
 }
 pub fn CertificateStatus::label(Self) -> String
 
-pub struct CertifiedDiagnosticReport {
-  // private fields
-}
+type CertifiedDiagnosticReport
 pub fn CertifiedDiagnosticReport::bitwise_equal(Self, Self) -> Bool
 pub fn CertifiedDiagnosticReport::ess_threshold(Self) -> Double
 pub fn CertifiedDiagnosticReport::from_bytes(Bytes) -> Self?
@@ -60,9 +58,7 @@ pub fn CertifiedDiagnosticReport::r_hat_threshold(Self) -> Double
 pub fn CertifiedDiagnosticReport::to_bytes(Self) -> Bytes
 pub fn CertifiedDiagnosticReport::underlying_status(Self) -> DiagnosticStatus
 
-pub struct DiagnosticReport {
-  // private fields
-}
+type DiagnosticReport
 pub fn DiagnosticReport::bitwise_equal(Self, Self) -> Bool
 pub fn DiagnosticReport::ess(Self, Int32) -> Double
 pub fn DiagnosticReport::ess_threshold(Self) -> Double
@@ -89,9 +85,7 @@ pub(all) enum DiagnosticStatus {
 pub fn DiagnosticStatus::is_trusted(Self) -> Bool
 pub fn DiagnosticStatus::label(Self) -> String
 
-pub struct ParameterCertificate {
-  // private fields
-}
+type ParameterCertificate
 pub fn ParameterCertificate::bitwise_equal(Self, Self) -> Bool
 pub fn ParameterCertificate::ess_conservative(Self) -> Bool
 pub fn ParameterCertificate::ess_interval(Self) -> @detmath.Interval?
@@ -101,9 +95,7 @@ pub fn ParameterCertificate::reason(Self) -> CertificateReason
 pub fn ParameterCertificate::status(Self) -> CertificateStatus
 pub fn ParameterCertificate::underlying_status(Self) -> DiagnosticStatus
 
-pub struct ParameterDiagnostic {
-  // private fields
-}
+type ParameterDiagnostic
 pub fn ParameterDiagnostic::ess(Self) -> Double
 pub fn ParameterDiagnostic::mcse(Self) -> Double
 pub fn ParameterDiagnostic::r_hat(Self) -> Double

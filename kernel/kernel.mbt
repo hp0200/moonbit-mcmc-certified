@@ -27,9 +27,9 @@ pub(open) trait ProposalStrategy {
 
 ///|
 /// Independent uniform increment proposal on `[-scale, +scale]^dim`.
-pub struct RandomWalkProposal {
-  priv dim : Int32
-  priv scale : Double
+struct RandomWalkProposal {
+  dim : Int32
+  scale : Double
 }
 
 ///|

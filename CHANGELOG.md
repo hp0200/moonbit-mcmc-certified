@@ -10,7 +10,7 @@
 - **文档与证据映射**：纳入 `docs/DEVELOPMENT_RETROSPECTIVE.md`、`docs/ACCEPTANCE_EVIDENCE.md`；README 文档导航补充两份新文档及 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需外部 SMT solver（Z3/CVC5/Alt-Ergo 至少之一；`moonc` 内置 Why3 runtime）的说明；修正 `docs/architecture.md` 混合精度外部对拍措辞与 `docs/verification-boundary.md` CI 状态说明。
 - **版本同步**：`moon.mod`、根包 `version()`、根测试、README 徽章/元信息、`docs/RELEASE_NOTES.md` 与当前基线文档统一为 `0.2.1`；历史 `0.2.0` 发布记录保留。
 - **兼容性**：不改变公开 API 语义、chain 序列化格式、既有 golden 哈希、业务逻辑、既有测试断言或 CI 配置；未执行 `moon publish`。
-- **验收证据补强（Issue #19，版本保持 0.2.1）**：安装 ArviZ 1.4.0，`tools/gen_reference.py` 实际使用 SciPy 1.18.1（detmath 参考）与 ArviZ split R-hat 参考并重新生成 fixture/嵌入快照；更新 `parity/` 对拍逻辑与测试；通过 winget 安装 Z3 5.1.0，真实运行 `moon prove proof --output-json` 并保存 `docs/proof-output.json`（当前 proof lowering E4207 失败，无目标被证明，`rejection_sample_model` 保持 trusted surface）；同步修正旧基线引用、README phantom `.mbti` 处理说明与 sandbox/proof 最小检查命令。
+- **验收证据补强（Issue #19，版本保持 0.2.1）**：安装 ArviZ 1.4.0，`tools/gen_reference.py` 实际使用 SciPy 1.18.1（detmath 参考）与 ArviZ split R-hat 参考并重新生成 fixture/嵌入快照；更新 `parity/` 对拍逻辑与测试；通过 winget 安装 Z3 5.1.0，修复 `proof/` 的 20 条 E4207 lowering 错误后，`moon prove proof --output-json` 产生 0 条诊断（`.mlw`/`.mi` 正常生成），但 Windows 上 CLI wrapper 在 harness 阶段因 `\\?\` 路径规范化报 `harness_error`；直接 `moonc-prove -emit-only` + `moonc-prove -prove-whyml` 用 Z3 5.1.0 证明 9 个 VC（`valid=9`、`invalid=0`、`unknown=0`、`failure=0`；无 Z3 negative control 为 `failure=39 / no prover available`），真实输出保存在 `docs/proof-output.json`；trusted surface 为 4 个 `proof_axiomatized: true` 函数；同步修正旧基线引用、README phantom `.mbti` 处理说明与 sandbox/proof 最小检查命令。
 
 ### 验证与测试
 
@@ -18,11 +18,11 @@
 - `moon fmt --check`、`moon check --deny-warn` 通过；GitHub Actions `stable-check` 3 OS × 4 后端矩阵通过（含新版编译器 E0102 检查）。
 - 既有 chain 序列化格式、公开 API 语义与 golden 哈希保持不变。
 - 外部参考对拍：`moon run tools/parity_check -- tools/reference_fixture.json` 真实输出 `status=passed`、`exact=73/73`、`tolerance=74/74`、`failures=0`；ArviZ bulk ESS/mean MCSE 因估计器不同仅作信息性记录。
-- 形式化验证：Z3 5.1.0 下 `moon prove proof --output-json` 真实退出码 1、20 条 E4207 lowering 诊断，输出保存为 `docs/proof-output.json`；未产生已证明目标。
+- 形式化验证：E4207 lowering 错误已修复（`moon prove proof --output-json` 无诊断、`.mlw`/`.mi` 正常生成，但 Windows CLI wrapper 在 harness 阶段报 `\\?\` 路径异常 `harness_error`）；直接 `moonc-prove -prove-whyml`（内置 Why3 runtime + Z3 5.1.0）退出 0，report `valid=9`、`invalid=0`、`timeout=0`、`oom=0`、`step_limit=0`、`unknown=0`、`failure=0`；已验证 9 个目标、4 个 `proof_axiomatized: true` trusted surface，真实输出保存为 `docs/proof-output.json`。
 
 ### 诚实边界
 
-- 本次补丁不新增形式化证明完成结果、真实沙箱隔离或硬件低精度能力；`proof/` `.mbtp` 仍仅通过 `moon check`，`moon prove` 已真实运行但当前 proof lowering 报 E4207 失败，`rejection_sample_model` 为显式 trusted surface；外部参考对拍仅覆盖固定 fixture（SciPy 用于 detmath、ArviZ split R-hat 参考；ArviZ bulk ESS/mean MCSE 仅信息性），未做系统级对拍；`sandbox` 仅为接口原型；混合精度为软件模拟；benchmark 计时仅参考。
+- 本次补丁保持版本 0.2.1，不新增版本号；形式化证明仅限 `proof/` 整数骨架 9 个可 lowering 验证条件（Z3 5.1.0 经直接 `moonc-prove -prove-whyml`，Windows 上 `moon prove` CLI wrapper 报 `\\?\` harness `harness_error`），4 个 `proof_axiomatized: true` trusted surface（`rejection_sample_model`、`serialized_payload_bytes_model`、`dimensions_positive_loop_model`、`serialized_length_valid_model`）与精确 payload 乘积等式未由求解器证明；不涉及真实沙箱隔离或硬件低精度能力；外部参考对拍仅覆盖固定 fixture（SciPy 用于 detmath、ArviZ split R-hat 参考；ArviZ bulk ESS/mean MCSE 仅信息性），未做系统级对拍；`sandbox` 仅为接口原型；混合精度为软件模拟；benchmark 计时仅参考。
 
 ## 0.2.0
 

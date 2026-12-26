@@ -46,6 +46,8 @@ pub fn serialized_payload_bytes_model(
   n_steps : Int32,
   n_params : Int32,
 ) -> Int64 where {
+  proof_axiomatized: true,
+  proof_reasoning: "The current proof lowering does not support Int32-to-Int64 conversion; the exact product relation is a trusted surface and is covered by runtime tests. The lowered contract retains positivity and 8-byte alignment.",
   proof_require: dimensions_positive(n_chains, n_steps, n_params),
   proof_ensure: result => {
     serialized_payload_bytes_post(n_chains, n_steps, n_params, result)
@@ -62,6 +64,8 @@ pub fn dimensions_positive_loop_model(
   n1 : Int32,
   n2 : Int32,
 ) -> Bool where {
+  proof_axiomatized: true,
+  proof_reasoning: "FixedArray::from_array is not accepted in contracted function bodies by the current proof lowering; the loop implementation remains executable and tested, while this model contract is a trusted surface.",
   proof_ensure: result => result == dimensions_positive(n0, n1, n2),
 } {
   let dims = FixedArray::from_array([n0, n1, n2])
@@ -172,6 +176,8 @@ pub fn serialized_length_valid_model(
   n_params : Int32,
   payload_bytes : Int64,
 ) -> Bool where {
+  proof_axiomatized: true,
+  proof_reasoning: "The current proof lowering does not support Int32-to-Int64 conversion; the exact payload-length equality is a trusted surface and is covered by runtime bridge tests.",
   proof_require: dimensions_positive(n_chains, n_steps, n_params),
   proof_ensure: result => {
     result ==

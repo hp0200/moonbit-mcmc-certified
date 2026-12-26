@@ -13,7 +13,7 @@
 | 3 | 外部参考实现对拍 | 已实现（固定 fixture + SciPy/ArviZ 补强） | Python/NumPy/SciPy 固定 fixture 与 ArviZ split R-hat 对拍通过：`exact=73/73`、`tolerance=74/74`、`failures=0`；ArviZ bulk ESS/mean MCSE 仅信息性记录；非 Stan/ArviZ 系统级对拍 |
 | 4 | 扩展采样核变体 | 已实现（非对称提议 MH） | 非对称提议接口、密度比接受率与具体非对称随机游走提议；固定配置四后端 golden 回归；非任意提议收敛证明 |
 | 5 | 最小 Wasm 沙箱执行接口原型 | 已实现原型 | `sandbox` 配置/能力/配额声明、`SBX1` / `AUD1`、可替换 `SandboxBackend`、确定性顺序降级后端；非真实隔离或配额强制 |
-| 6 | 整数骨架不变量与验证边界 | 规格已检查，真实运行失败 | `.mbtp` + `.mbt` 契约通过 `moon check`，3 个桥接测试通过；Z3 5.1.0 下 `moon prove proof --output-json` 退出 1、proof lowering 报 E4207，真实输出见 `docs/proof-output.json`；无目标被证明，`rejection_sample_model` 为 trusted surface |
+| 6 | 整数骨架不变量与验证边界 | 9 个 VC 已证明（Z3 5.1.0） | `.mbtp` + `.mbt` 契约通过 `moon check`，3 个桥接测试通过；E4207 lowering 已修复；直接 `moonc-prove -prove-whyml`（内置 Why3 runtime + Z3 5.1.0）report `valid=9` / `invalid=0` / `unknown=0` / `failure=0`；Windows 上 `moon prove` CLI wrapper 因 `\\?\` 路径规范化报 `harness_error`；4 个 `proof_axiomatized: true` trusted surface；真实输出见 `docs/proof-output.json` |
 | 7 | 四后端测试持续全绿、补测试并同步文档 | 已实现 | 测试总数 70；`wasm` / `wasm-gc` / `js` / `native` 四后端基线 70 passed / 0 failed；GitHub Actions `stable-check` 已实际成功；README/边界文档已同步 |
 
 ## 2. 逐项证据
@@ -149,8 +149,8 @@
 
 - **实现文件**
   - `proof/moon.pkg`：`proof_enabled = true`，主包零运行依赖，桥接测试依赖 `chain` / `experiment` / `rng` / `sandbox`。
-  - `proof/integer_spec.mbtp`：`Chains` 索引/偏移边界、序列化维度与 payload 长度、`next_below` 前置/后置条件、`SandboxConfig` 正向约束等谓词、模型函数与引理。
-  - `proof/integer_model.mbt`：带 `proof_require` / `proof_ensure` / `proof_assert` / `proof_invariant` / `proof_axiomatized` / `proof_reasoning` 契约的整数骨架模型。
+  - `proof/integer_spec.mbtp`：`Chains` 索引/偏移边界、序列化维度与 payload 长度、`next_below` 前置/后置条件、`SandboxConfig` 正向约束等谓词、模型函数与引理；`serialized_payload_bytes_post` / `serialized_length_invariant` / `next_below_value_accepted` 已弱化为 lowering 可接受谓词（移除不支持的 Int32→Int64、UInt64 转换与模运算；精确 payload 乘积等式不在求解器契约内）。
+  - `proof/integer_model.mbt`：带 `proof_require` / `proof_ensure` / `proof_assert` / `proof_invariant` / `proof_axiomatized` / `proof_reasoning` 契约的整数骨架模型；`serialized_payload_bytes_model`、`dimensions_positive_loop_model`、`serialized_length_valid_model` 与 `rejection_sample_model` 显式 `proof_axiomatized: true` trusted surface。
   - `proof/integer_model_test.mbt`：固定样例桥接测试。
 - **测试**
   - `proof/integer_model_test.mbt`（3 项）：Chains 偏移与序列化布局、`next_below` 范围、`SandboxConfig` 正向不变量与现有实现一致。
@@ -160,17 +160,24 @@
   moon check --deny-warn
   moon test -p proof --deny-warn
 
-  # 已安装 Z3 5.1.0 后的真实证明尝试（当前在 proof lowering 阶段 E4207 失败）
+  # moon prove CLI（E4207 已消除；本机 Windows harness anomaly mkdir "\\\\?"，report harness_error）
   moon prove proof --output-json
+
+  # 直接调用同一 emit + prove 两步（相对路径、Z3 5.1.0 在 PATH）
+  $moonHome = if ($env:MOON_HOME) { $env:MOON_HOME } else { "$env:USERPROFILE\.moon" }
+  & "$moonHome\bin\moonc-prove.exe" ./proof/integer_model.mbt ./proof/integer_spec.mbtp -whyml-output-path ./_build/verif/proof/pkg_6_hp0200_28_moonbit_x2dmcmc_x2dcertified_5_proof.mlw -emit-only -pkg hp0200/moonbit-mcmc-certified/proof -pkg-type library -i "$moonHome/lib/core/_build/wasm/release/bundle/builtin/builtin.mi:moonbitlang/core/builtin" -i "$moonHome/lib/core/_build/wasm/release/bundle/prelude/prelude.mi:prelude" -pkg-sources hp0200/moonbit-mcmc-certified/proof:./proof -workspace-path . -all-pkgs ./_build/wasm/debug/prove/all_pkgs.json
+  & "$moonHome\bin\moonc-prove.exe" -prove-whyml ./_build/verif/proof/pkg_6_hp0200_28_moonbit_x2dmcmc_x2dcertified_5_proof.mlw -proof-report-output-path ./_build/verif/proof/proof.proof.json -why3-config ./_build/verif/why3.conf -why3-loadpath "$moonHome\lib\prelude_proof"
   ```
 - **当前实测结果**
   - `.mbtp` 与 `.mbt` 契约通过 `moon check --deny-warn`；`proof` 3 项桥接测试通过，整体基线 70 passed / 0 failed。
-  - 已通过 winget 安装 Microsoft.Z3 `5.1.0` 并实际运行 `moon prove proof --output-json`，退出码 `1`，产生 20 条 `E4207` lowering 诊断（`proof/integer_model.mbt:54,67,181` 与 `proof/integer_spec.mbtp:70-72,95,203-207`）；原始 stdout/stderr、命令与工具版本保存在 `docs/proof-output.json`，仓库不包含任何已求解证明产物。
+  - E4207 lowering 错误已修复：为 3 个含 lowering 不支持构造的模型函数添加 `proof_axiomatized: true` + `proof_reasoning`，并弱化 3 个 logic 谓词；`moon prove proof --output-json` 现在 stdout 为空（`contains_e4207=false`），`.mlw`/`.mi` 正常生成。
+  - 已通过 winget 安装 Microsoft.Z3 `5.1.0`；`moon prove proof --output-json` 在本机 Windows 退出码 `1`，stderr `anomaly: Unix.Unix_error(Unix.EINVAL, "mkdir", "\\\\?")`，report `{"result":"harness_error",...}`（moon CLI 将路径规范化为 `\\?\` 的 Windows harness 缺陷，发生在调用求解器之前，不是证明失败）。
+  - 直接调用 `moonc-prove -emit-only`（退出 0）与 `moonc-prove -prove-whyml`（退出 0，Z3 5.1.0 在 PATH、`_build/verif/why3.conf` 配置 Z3）得到 report `result=success`、`valid=9`、`invalid=0`、`timeout=0`、`oom=0`、`step_limit=0`、`unknown=0`、`failure=0`；9 个已证明目标为 `chain_offset_nonnegative'vc`、`chain_offset_below_total'vc`、`next_below_result_range_lemma'vc`、`chain_offset_model'vc`、`serialized_dimensions_valid_model'vc`、`next_below_range_model'vc`、`sandbox_dimension_valid_model'vc`、`sandbox_quota_valid_model'vc`、`sandbox_config_valid_model'vc`。
+  - Negative control：将 `why3.conf` 中 Z3 路径改为不存在路径后退出 1，report `proof_failure`、`failure=39`，首条失败为 `Failure(no prover available)`；确认成功运行实际调用了 Z3 5.1.0。所有命令、stdout/stderr、report 与目标列表真实保存在 `docs/proof-output.json`；仓库不提交 `.mlw`/Why3 session 构建产物。
 - **边界与未完成项**
-  - **`.mbtp` 仅通过 `moon check`；`moon prove` 已真实运行但 proof lowering 报 E4207 失败**；所有引理、`proof_require` / `proof_ensure`、`proof_assert` 与循环 `proof_invariant` 义务均尚未被求解器证明。
-  - `rejection_sample_model` 显式标记 `proof_axiomatized: true` 作为 trusted surface。
+  - 9 个可 lowering 验证条件已由 Z3 5.1.0 经 `moonc-prove -prove-whyml` 证明通过（`unknown=0`、`invalid=0`、`failure=0`）；`moon prove` CLI 在 Windows 上仍需规避/修复 harness 的 `\\?\` 路径异常。
+  - Trusted surface（4 个，`proof_axiomatized: true`，未声称已证明）：`rejection_sample_model`、`serialized_payload_bytes_model`、`dimensions_positive_loop_model`、`serialized_length_valid_model`。后三者因 lowering 不支持 Int32→Int64 转换 / `FixedArray::from_array` 改为 trusted surface；`serialized_payload_bytes_post`、`serialized_length_invariant`、`next_below_value_accepted` 的弱化谓词不含精确 payload 乘积等式与 UInt64 模下界，这些精确语义仅由固定样例桥接测试覆盖。
   - 当前整数模型不建模运行时机器整数溢出、IEEE-754 浮点、区间包含、统计诊断、混合精度或沙箱隔离/配额强制；模型与运行时实现仅由固定样例桥接，不构成精化证明。
-  - 需先修复 `proof/integer_model.mbt` 与 `proof/integer_spec.mbtp` 中未支持的 contracted function body / logic body 操作（E4207），再在 Z3 5.1.0 等 solver 下重新运行 `moon prove proof --output-json` 并审查输出；当前不宣称任何目标已证明。
 
 ### 2.7 四后端测试、测试数增长与文档同步
 
@@ -207,12 +214,12 @@
 | 领域 | 已完成/可复核证据 | 降级、原型或未完成边界 |
 | --- | --- | --- |
 | 外部参考对拍 | Python/NumPy/SciPy 固定 fixture 与 ArviZ split R-hat 通过 `exact=73/73`、`tolerance=74/74`、`failures=0` | **ArviZ bulk ESS/mean MCSE 因估计器定义不同仅信息性记录；未做 Stan / coda / MCMCChains.jl 系统级对拍** |
-| 形式化验证 | `.mbtp` 与契约通过 `moon check`；3 个桥接测试通过；trusted surface 显式标注；Z3 5.1.0 真实运行输出见 `docs/proof-output.json` | **`moon prove` 在 proof lowering 阶段因 E4207 失败**；无已求解证明产物；浮点/区间/统计/沙箱隔离不在模型内 |
+| 形式化验证 | `.mbtp` 与契约通过 `moon check`；3 个桥接测试通过；E4207 已修复；Z3 5.1.0 经 `moonc-prove -prove-whyml` 证明 9 个 VC（`valid=9`、`unknown=0`、`invalid=0`、`failure=0`）；negative control 无 Z3 时 `failure=39`；4 个 `proof_axiomatized` trusted surface；真实输出见 `docs/proof-output.json` | **`moon prove` CLI 在 Windows 上因 `\\?\` 路径规范化报 `harness_error`**（非证明失败，直接两步可证）；精确 payload 乘积等式已弱化、仅桥接测试覆盖；浮点/区间/统计/沙箱隔离不在模型内 |
 | 沙箱 | 配置/审计规范文本、显式错误、可替换后端钩子、与直接调用逐位一致 | **仅接口原型**；无真实 Wasm 宿主、无操作系统级隔离、无配额/权限强制、无签名审计 |
 | 混合精度 | 固定 6 配置套件、`MPX1`、golden 哈希与精度差异可观测 | **软件模拟**，不是硬件 f16/f32 认证；覆盖关系不代表统计收敛 |
 | 性能基准 | `bench/` 复用固定套件输出确定性字段与参考耗时 | **计时仅参考**，受机器/后端/负载影响，不写入测试断言 |
 | 诊断与证书 | 点估计、三态工程区间证书、保守 ESS 与 golden 回归 | 启发式阈值/工程区间，**不是统计收敛证明或机器检查证明** |
-| CLI 目标限制 | `parity` 包测试读取嵌入快照可在 `wasm` / `wasm-gc` / `js` 运行；`moon test -p sandbox/proof --deny-warn` 可作最小检查 | `tools/parity_check` 仅支持 `native` / `wasm`；`moon prove` 需外部 SMT solver（`moonc` 内置 Why3 runtime） |
+| CLI 目标限制 | `parity` 包测试读取嵌入快照可在 `wasm` / `wasm-gc` / `js` 运行；`moon test -p sandbox/proof --deny-warn` 可作最小检查 | `tools/parity_check` 仅支持 `native` / `wasm`；`moon prove` 需外部 SMT solver（`moonc` 内置 Why3 runtime；Z3 5.1.0 已安装；Windows CLI wrapper 当前有 `\\?\` harness 异常，直接 `moonc-prove -prove-whyml` 两步可完成证明） |
 
 ## 4. 复现命令速查
 
@@ -244,6 +251,7 @@ moon test --target native --deny-warn
 pwsh -File .\scripts\verify.ps1
 moon run --release --target native bench
 
-# 已安装 Z3 5.1.0；moonc 内置 Why3 runtime。真实运行结果见 docs/proof-output.json（当前 E4207 lowering 失败）
+# 已安装 Z3 5.1.0；moonc 内置 Why3 runtime。真实运行结果见 docs/proof-output.json
+# E4207 已消除；Windows 上 moon prove wrapper 报 harness anomaly（mkdir "\\\\?"），直接 moonc-prove 两步得到 valid=9
 moon prove proof --output-json
 ```

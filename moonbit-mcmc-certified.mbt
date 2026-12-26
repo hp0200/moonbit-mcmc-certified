@@ -5,7 +5,7 @@
 /// `chain`, `kernel`, `diag`, `experiment`). This package exposes project
 /// metadata and smoke-test entry points without creating a dependency cycle.
 pub fn version() -> String {
-  "0.2.0"
+  "0.2.1"
 }
 
 ///|

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.1
+
+本补丁版本基于 `0.2.0`，使 mooncakes 包包含新版 MoonBit 编译器兼容修复，并同步文档与版本元数据。
+
+### 新增与变更
+
+- **编译器兼容（E0102 / `pub_struct_all_private`）**：清理 23 处字段全为 `priv` 的 `pub struct` 不透明公开类型，按新规则移除冗余 `pub` 与字段 `priv`，改为 `struct` 抽象声明；`pkg.generated.mbti` 同步为 `type` 导出，公开类型、构造函数与方法均保留。
+- **文档与证据映射**：纳入 `docs/DEVELOPMENT_RETROSPECTIVE.md`、`docs/ACCEPTANCE_EVIDENCE.md`；README 文档导航补充两份新文档及 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需手动安装 Why3 + Z3/CVC5/Alt-Ergo 的说明；修正 `docs/architecture.md` 混合精度外部对拍措辞与 `docs/verification-boundary.md` CI 状态说明。
+- **版本同步**：`moon.mod`、根包 `version()`、根测试、README 徽章/元信息、`docs/RELEASE_NOTES.md` 与当前基线文档统一为 `0.2.1`；历史 `0.2.0` 发布记录保留。
+- **兼容性**：不改变公开 API 语义、chain 序列化格式、既有 golden 哈希、业务逻辑、既有测试断言或 CI 配置；未执行 `moon publish`。
+
+### 验证与测试
+
+- 测试总数保持 **70**；默认与 `wasm` / `wasm-gc` / `js` 后端本地复验通过，`native` 与 `scripts/verify.ps1` 保留手动复验命令；四后端基线保持 70 passed / 0 failed。
+- `moon fmt --check`、`moon check --deny-warn` 通过；GitHub Actions `stable-check` 3 OS × 4 后端矩阵通过（含新版编译器 E0102 检查）。
+- 既有 chain 序列化格式、公开 API 语义与 golden 哈希保持不变。
+
+### 诚实边界
+
+- 本次补丁不新增形式化证明、外部系统对拍、真实沙箱隔离或硬件低精度能力；`proof/` `.mbtp` 仍仅通过 `moon check`（缺 Why3/SMT solver 时 `moon prove` 未成功），`rejection_sample_model` 为显式 trusted surface；外部参考对拍仍仅覆盖 Python/NumPy 固定 fixture（SciPy 未用于内置公式、ArviZ 未安装）；`sandbox` 仅为接口原型；混合精度为软件模拟；benchmark 计时仅参考。
+
 ## 0.2.0
 
 本版本汇总 PR-01..PR-06 的功能、测试与验证边界收尾，并同步 README、版本号与仓库配置。

@@ -691,6 +691,22 @@ fn parity_eval_detmath_entries(
         }
       None => ()
     }
+    match parity_json_get_field(entry, "reference_scipy") {
+      Some(reference_scipy) =>
+        match reference_scipy {
+          Null => ()
+          _ =>
+            parity_check_metric_tolerance(
+              acc,
+              "\{func_name}[\{i}]/scipy",
+              actual,
+              reference_scipy,
+              abs_tol,
+              rel_tol,
+            )
+        }
+      None => ()
+    }
   }
   true
 }
@@ -873,6 +889,40 @@ fn parity_eval_diagnostics_reference(
 }
 
 ///|
+fn parity_eval_arviz_reference(
+  acc : ParityAccumulator,
+  prefix : String,
+  report : @diag.DiagnosticReport,
+  reference : Json,
+  abs_tol : Double,
+  rel_tol : Double,
+) -> Bool {
+  let r_hat_json = match parity_json_get_field(reference, "r_hat") {
+    Some(value) =>
+      match parity_json_array(value) {
+        Some(items) => items
+        None => return false
+      }
+    None => return false
+  }
+  if r_hat_json.length() != report.n_params() {
+    parity_exact(acc, "\{prefix}.params_length", false)
+    return true
+  }
+  for i in 0..<r_hat_json.length() {
+    parity_check_metric_tolerance(
+      acc,
+      "\{prefix}.param[\{i}].r_hat",
+      report.r_hat(i),
+      r_hat_json[i],
+      abs_tol,
+      rel_tol,
+    )
+  }
+  true
+}
+
+///|
 fn parity_eval_diagnostics_cases(
   acc : ParityAccumulator,
   cases : Array[Json],
@@ -1027,6 +1077,24 @@ fn parity_eval_diagnostics_cases(
                 "\{name}.numpy",
                 report,
                 reference_numpy,
+                abs_tol,
+                rel_tol,
+              ) {
+              return false
+            }
+        }
+      None => ()
+    }
+    match parity_json_get_field(case, "reference_arviz") {
+      Some(reference_arviz) =>
+        match reference_arviz {
+          Null => ()
+          _ =>
+            if !parity_eval_arviz_reference(
+                acc,
+                "\{name}.arviz",
+                report,
+                reference_arviz,
                 abs_tol,
                 rel_tol,
               ) {

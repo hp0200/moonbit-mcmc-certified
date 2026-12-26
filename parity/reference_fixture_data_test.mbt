@@ -16,6 +16,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "3F07CD79B5647C9B",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "3F07CD79B5648000",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -27,6 +31,10 @@ fn reference_fixture_text() -> String {
     #|        "kind": "finite"
     #|      },
     #|      "reference_numpy": {
+    #|        "bits": "3FD78B56362CEF38",
+    #|        "kind": "finite"
+    #|      },
+    #|      "reference_scipy": {
     #|        "bits": "3FD78B56362CEF38",
     #|        "kind": "finite"
     #|      },
@@ -44,6 +52,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "3FF0000000000000",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "3FF0000000000000",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -55,6 +67,10 @@ fn reference_fixture_text() -> String {
     #|        "kind": "finite"
     #|      },
     #|      "reference_numpy": {
+    #|        "bits": "4005BF0A8B145769",
+    #|        "kind": "finite"
+    #|      },
+    #|      "reference_scipy": {
     #|        "bits": "4005BF0A8B145769",
     #|        "kind": "finite"
     #|      },
@@ -72,6 +88,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "4011ED3FE64FC541",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "4011ED3FE64FC541",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -86,6 +106,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "40285D6FD931E0BB",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "40285D6FD931E0BB",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -97,6 +121,10 @@ fn reference_fixture_text() -> String {
     #|        "kind": "finite"
     #|      },
     #|      "reference_numpy": {
+    #|        "bits": "40D5829DCF950560",
+    #|        "kind": "finite"
+    #|      },
+    #|      "reference_scipy": {
     #|        "bits": "40D5829DCF950560",
     #|        "kind": "finite"
     #|      },
@@ -114,6 +142,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "7F0D945DF4F8EC8E",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "7F0D945DF4F8EC8E",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -125,6 +157,10 @@ fn reference_fixture_text() -> String {
     #|        "kind": "finite"
     #|      },
     #|      "reference_numpy": {
+    #|        "bits": "3FF21A380E17CED3",
+    #|        "kind": "finite"
+    #|      },
+    #|      "reference_scipy": {
     #|        "bits": "3FF21A380E17CED3",
     #|        "kind": "finite"
     #|      },
@@ -142,6 +178,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "BFE62E42FEFA39EF",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "BFE62E42FEFA39EF",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -156,6 +196,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "0000000000000000",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "0000000000000000",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -167,6 +211,10 @@ fn reference_fixture_text() -> String {
     #|        "kind": "finite"
     #|      },
     #|      "reference_numpy": {
+    #|        "bits": "3FE62E42FEFA39EF",
+    #|        "kind": "finite"
+    #|      },
+    #|      "reference_scipy": {
     #|        "bits": "3FE62E42FEFA39EF",
     #|        "kind": "finite"
     #|      },
@@ -184,6 +232,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "40026BB1BBB55516",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "40026BB1BBB55516",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -198,6 +250,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "C085963447F87FB5",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "C085963447F87FB5",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -209,6 +265,10 @@ fn reference_fixture_text() -> String {
     #|        "kind": "finite"
     #|      },
     #|      "reference_numpy": {
+    #|        "bits": "C0874385446D71C3",
+    #|        "kind": "finite"
+    #|      },
+    #|      "reference_scipy": {
     #|        "bits": "C0874385446D71C3",
     #|        "kind": "finite"
     #|      },
@@ -226,6 +286,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "3FE0000000000000",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "3FE0000000000000",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -237,6 +301,10 @@ fn reference_fixture_text() -> String {
     #|        "kind": "finite"
     #|      },
     #|      "reference_numpy": {
+    #|        "bits": "3FF6A09E667F3BCD",
+    #|        "kind": "finite"
+    #|      },
+    #|      "reference_scipy": {
     #|        "bits": "3FF6A09E667F3BCD",
     #|        "kind": "finite"
     #|      },
@@ -254,6 +322,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "3FFBB67AE8584CAA",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "3FFBB67AE8584CAA",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -268,6 +340,10 @@ fn reference_fixture_text() -> String {
     #|        "bits": "5F138D352E5096AF",
     #|        "kind": "finite"
     #|      },
+    #|      "reference_scipy": {
+    #|        "bits": "5F138D352E5096AF",
+    #|        "kind": "finite"
+    #|      },
     #|      "rel_tol": 1e-12
     #|    },
     #|    {
@@ -279,6 +355,10 @@ fn reference_fixture_text() -> String {
     #|        "kind": "finite"
     #|      },
     #|      "reference_numpy": {
+    #|        "bits": "1E60000000000000",
+    #|        "kind": "finite"
+    #|      },
+    #|      "reference_scipy": {
     #|        "bits": "1E60000000000000",
     #|        "kind": "finite"
     #|      },
@@ -356,17 +436,17 @@ fn reference_fixture_text() -> String {
     #|  "detmath_tolerances": {
     #|    "det_exp": {
     #|      "abs": 1e-15,
-    #|      "basis": "det_exp ApproxError engineering bound (abs 1e-15, rel 1e-13) plus 10x headroom for Python math/NumPy comparison",
+    #|      "basis": "det_exp ApproxError engineering bound (abs 1e-15, rel 1e-13) plus 10x headroom for Python math/NumPy/SciPy comparison",
     #|      "rel": 1e-12
     #|    },
     #|    "det_log": {
     #|      "abs": 1e-14,
-    #|      "basis": "det_log ApproxError engineering bound (abs 1e-14, rel 1e-13) plus headroom for Python math/NumPy comparison",
+    #|      "basis": "det_log ApproxError engineering bound (abs 1e-14, rel 1e-13) plus headroom for Python math/NumPy/SciPy comparison",
     #|      "rel": 1e-12
     #|    },
     #|    "det_sqrt": {
     #|      "abs": 1e-15,
-    #|      "basis": "det_sqrt ApproxError engineering bound (abs 0, rel 1e-14) plus headroom for Python math/NumPy comparison",
+    #|      "basis": "det_sqrt ApproxError engineering bound (abs 0, rel 1e-14) plus headroom for Python math/NumPy/SciPy comparison",
     #|      "rel": 1e-12
     #|    }
     #|  },
@@ -702,6 +782,43 @@ fn reference_fixture_text() -> String {
     #|      "n_params": 2,
     #|      "n_steps": 40,
     #|      "name": "main_reference_chains",
+    #|      "reference_arviz": {
+    #|        "ess_bulk": [
+    #|          {
+    #|            "bits": "40640B426CF1AB27",
+    #|            "kind": "finite"
+    #|          },
+    #|          {
+    #|            "bits": "406BAD0617E3671C",
+    #|            "kind": "finite"
+    #|          }
+    #|        ],
+    #|        "mcse_mean": [
+    #|          {
+    #|            "bits": "3F987EACA74CDD2D",
+    #|            "kind": "finite"
+    #|          },
+    #|          {
+    #|            "bits": "3F94018CDD54B425",
+    #|            "kind": "finite"
+    #|          }
+    #|        ],
+    #|        "methods": {
+    #|          "ess": "bulk",
+    #|          "mcse": "mean",
+    #|          "r_hat": "split"
+    #|        },
+    #|        "r_hat": [
+    #|          {
+    #|            "bits": "3FEF7483B419E8AC",
+    #|            "kind": "finite"
+    #|          },
+    #|          {
+    #|            "bits": "3FEFE885BED84E12",
+    #|            "kind": "finite"
+    #|          }
+    #|        ]
+    #|      },
     #|      "reference_numpy": {
     #|        "n_chains": 4,
     #|        "n_params": 2,
@@ -969,15 +1086,21 @@ fn reference_fixture_text() -> String {
     #|  ],
     #|  "diagnostics_tolerances": {
     #|    "abs": 1e-12,
-    #|    "basis": "det_sqrt engineering bound ~1e-14 plus different summation order and independent NumPy/Python implementation; relative 1e-9 is a conservative cross-implementation tolerance, not a formal error bound.",
+    #|    "basis": "det_sqrt engineering bound ~1e-14 plus different summation order and independent NumPy/Python reference implementations; ArviZ split R-hat (method='split') is compared within this tolerance, while ArviZ bulk ESS/mean MCSE are informational due estimator differences; relative 1e-9 is a conservative cross-implementation tolerance, not a formal error bound.",
     #|    "rel": 1e-09
     #|  },
     #|  "environment": {
-    #|    "arviz_version": null,
+    #|    "arviz_version": "1.4.0",
     #|    "command": "python tools/gen_reference.py --output tools/reference_fixture.json",
+    #|    "detmath_backends": [
+    #|      "math",
+    #|      "numpy",
+    #|      "scipy"
+    #|    ],
     #|    "diagnostics_backends": [
     #|      "stdlib",
-    #|      "numpy"
+    #|      "numpy",
+    #|      "arviz"
     #|    ],
     #|    "notes": [
     #|      "All exact integer, hash, and bit-pattern values are stored as hexadecimal strings.",
@@ -985,13 +1108,19 @@ fn reference_fixture_text() -> String {
     #|      "Python math raises ValueError for det_log(0), det_log(-1) and det_sqrt(-1); special cases are compared to the documented project contract instead of Python exceptions.",
     #|      "Tolerances are explicit in the fixture; tolerance comparison uses abs(actual-reference) <= abs_tol + rel_tol * abs(reference).",
     #|      "NumPy 2.5.4 detected and used for an additional vectorized diagnostic reference.",
-    #|      "SciPy 1.18.1 detected, but no SciPy built-in split R-hat/Geyer ESS formula is used; NumPy hand-written reference is used for the additional reference.",
-    #|      "ArviZ not installed; no ArviZ reference path was run (not fabricated)."
+    #|      "SciPy 1.18.1 detected and used for detmath references: scipy.special.expm1 for exp, scipy.special.xlogy(1, x) for log, and scipy.linalg.sqrtm for sqrt.",
+    #|      "ArviZ 1.4.0 detected and used for split R-hat on main_reference_chains via arviz.rhat(..., method='split'); ArviZ bulk ESS and mean MCSE use different estimator definitions and are recorded as informational references (not tight-tolerance assertions)."
     #|    ],
     #|    "numpy_version": "2.5.4",
     #|    "platform": "Windows-11-10.0.26200-SP0",
     #|    "python_implementation": "CPython",
     #|    "python_version": "3.12.0",
+    #|    "reference_backends": [
+    #|      "stdlib",
+    #|      "numpy",
+    #|      "scipy",
+    #|      "arviz"
+    #|    ],
     #|    "scipy_version": "1.18.1"
     #|  },
     #|  "format_version": 1,

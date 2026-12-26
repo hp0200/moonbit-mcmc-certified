@@ -7,19 +7,22 @@
 ### 新增与变更
 
 - **编译器兼容（E0102 / `pub_struct_all_private`）**：清理 23 处字段全为 `priv` 的 `pub struct` 不透明公开类型，按新规则移除冗余 `pub` 与字段 `priv`，改为 `struct` 抽象声明；`pkg.generated.mbti` 同步为 `type` 导出，公开类型、构造函数与方法均保留。
-- **文档与证据映射**：纳入 `docs/DEVELOPMENT_RETROSPECTIVE.md`、`docs/ACCEPTANCE_EVIDENCE.md`；README 文档导航补充两份新文档及 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需手动安装 Why3 + Z3/CVC5/Alt-Ergo 的说明；修正 `docs/architecture.md` 混合精度外部对拍措辞与 `docs/verification-boundary.md` CI 状态说明。
+- **文档与证据映射**：纳入 `docs/DEVELOPMENT_RETROSPECTIVE.md`、`docs/ACCEPTANCE_EVIDENCE.md`；README 文档导航补充两份新文档及 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需外部 SMT solver（Z3/CVC5/Alt-Ergo 至少之一；`moonc` 内置 Why3 runtime）的说明；修正 `docs/architecture.md` 混合精度外部对拍措辞与 `docs/verification-boundary.md` CI 状态说明。
 - **版本同步**：`moon.mod`、根包 `version()`、根测试、README 徽章/元信息、`docs/RELEASE_NOTES.md` 与当前基线文档统一为 `0.2.1`；历史 `0.2.0` 发布记录保留。
 - **兼容性**：不改变公开 API 语义、chain 序列化格式、既有 golden 哈希、业务逻辑、既有测试断言或 CI 配置；未执行 `moon publish`。
+- **验收证据补强（Issue #19，版本保持 0.2.1）**：安装 ArviZ 1.4.0，`tools/gen_reference.py` 实际使用 SciPy 1.18.1（detmath 参考）与 ArviZ split R-hat 参考并重新生成 fixture/嵌入快照；更新 `parity/` 对拍逻辑与测试；通过 winget 安装 Z3 5.1.0，真实运行 `moon prove proof --output-json` 并保存 `docs/proof-output.json`（当前 proof lowering E4207 失败，无目标被证明，`rejection_sample_model` 保持 trusted surface）；同步修正旧基线引用、README phantom `.mbti` 处理说明与 sandbox/proof 最小检查命令。
 
 ### 验证与测试
 
 - 测试总数保持 **70**；默认与 `wasm` / `wasm-gc` / `js` 后端本地复验通过，`native` 与 `scripts/verify.ps1` 保留手动复验命令；四后端基线保持 70 passed / 0 failed。
 - `moon fmt --check`、`moon check --deny-warn` 通过；GitHub Actions `stable-check` 3 OS × 4 后端矩阵通过（含新版编译器 E0102 检查）。
 - 既有 chain 序列化格式、公开 API 语义与 golden 哈希保持不变。
+- 外部参考对拍：`moon run tools/parity_check -- tools/reference_fixture.json` 真实输出 `status=passed`、`exact=73/73`、`tolerance=74/74`、`failures=0`；ArviZ bulk ESS/mean MCSE 因估计器不同仅作信息性记录。
+- 形式化验证：Z3 5.1.0 下 `moon prove proof --output-json` 真实退出码 1、20 条 E4207 lowering 诊断，输出保存为 `docs/proof-output.json`；未产生已证明目标。
 
 ### 诚实边界
 
-- 本次补丁不新增形式化证明、外部系统对拍、真实沙箱隔离或硬件低精度能力；`proof/` `.mbtp` 仍仅通过 `moon check`（缺 Why3/SMT solver 时 `moon prove` 未成功），`rejection_sample_model` 为显式 trusted surface；外部参考对拍仍仅覆盖 Python/NumPy 固定 fixture（SciPy 未用于内置公式、ArviZ 未安装）；`sandbox` 仅为接口原型；混合精度为软件模拟；benchmark 计时仅参考。
+- 本次补丁不新增形式化证明完成结果、真实沙箱隔离或硬件低精度能力；`proof/` `.mbtp` 仍仅通过 `moon check`，`moon prove` 已真实运行但当前 proof lowering 报 E4207 失败，`rejection_sample_model` 为显式 trusted surface；外部参考对拍仅覆盖固定 fixture（SciPy 用于 detmath、ArviZ split R-hat 参考；ArviZ bulk ESS/mean MCSE 仅信息性），未做系统级对拍；`sandbox` 仅为接口原型；混合精度为软件模拟；benchmark 计时仅参考。
 
 ## 0.2.0
 

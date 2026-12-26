@@ -5,14 +5,15 @@
 ## v0.2.1 补丁内容
 
 - **编译器兼容**：全局清理 23 处字段全为 `priv` 的 `pub struct` 不透明公开类型，移除冗余 `pub` 与字段 `priv`，改为抽象 `struct` 声明；`pkg.generated.mbti` 同步为 `type` 导出，公开类型、构造函数与方法保持不变。
-- **文档与证据映射**：纳入 `docs/DEVELOPMENT_RETROSPECTIVE.md`、`docs/ACCEPTANCE_EVIDENCE.md`；README 增加文档导航并注明 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需手动安装 Why3 + Z3/CVC5/Alt-Ergo；修正 `docs/architecture.md` 混合精度外部对拍措辞与 `docs/verification-boundary.md` CI 状态说明。
+- **文档与证据映射**：纳入 `docs/DEVELOPMENT_RETROSPECTIVE.md`、`docs/ACCEPTANCE_EVIDENCE.md`；README 增加文档导航并注明 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需外部 SMT solver（`moonc` 内置 Why3 runtime）；修正 `docs/architecture.md` 混合精度外部对拍措辞与 `docs/verification-boundary.md` CI 状态说明。
+- **验收证据补强（Issue #19，版本保持 0.2.1）**：安装 ArviZ 1.4.0，`tools/gen_reference.py` 实际使用 SciPy 1.18.1（detmath 参考）与 ArviZ split R-hat 参考并重新生成 fixture/嵌入快照；`parity/` 对拍 `status=passed`、`exact=73/73`、`tolerance=74/74`、`failures=0`；通过 winget 安装 Z3 5.1.0，真实运行 `moon prove proof --output-json` 并保存 `docs/proof-output.json`（当前 proof lowering E4207 失败，无目标被证明，`rejection_sample_model` 保持 trusted surface）；同步修正旧基线引用、README phantom `.mbti` 处理说明与 sandbox/proof 最小检查命令。
 - **版本与兼容性**：`moon.mod`、根包 `version()`、测试断言、README 徽章/元信息与发布说明统一为 `0.2.1`；测试总数保持 **70**，`wasm` / `wasm-gc` / `js` / `native` 四后端基线保持通过；不改变公开 API 语义、chain 序列化格式、既有 golden 哈希、业务逻辑或 CI 工作流。
 - **发布流程**：本次只创建版本升级 PR；未执行 `moon publish`，未打 tag；需维护者本地复验并合并后手动发布。
 
 ### v0.2.1 诚实边界
 
 - 本补丁仅解决编译器兼容与文档版本同步，不新增机器检查证明、外部系统对拍、真实 Wasm 沙箱隔离或硬件 f16/f32 认证能力。
-- 既有诚实边界继续适用：区间证书是工程区间传播，不是统计收敛证明或机器检查证明；R-hat / ESS / MCSE 是点估计；`proof/` 的 `.mbtp` 仅通过 `moon check`，缺少 Why3/SMT solver 时 `moon prove` 未成功，`rejection_sample_model` 为显式 trusted surface；外部对拍仅覆盖 Python/NumPy 固定 fixture（SciPy 未用于内置公式、ArviZ 未安装）；`sandbox` 仅为接口原型；混合精度为确定性软件模拟；benchmark 计时仅作参考。
+- 既有诚实边界继续适用：区间证书是工程区间传播，不是统计收敛证明或机器检查证明；R-hat / ESS / MCSE 是点估计；`proof/` 的 `.mbtp` 仅通过 `moon check`，Z3 5.1.0 下 `moon prove` 已真实运行但 proof lowering 报 E4207 失败，`rejection_sample_model` 为显式 trusted surface；外部对拍仅覆盖固定 fixture（SciPy 用于 detmath、ArviZ 1.4.0 split R-hat 参考；ArviZ bulk ESS/mean MCSE 因估计器不同仅作信息性记录）；`sandbox` 仅为接口原型；混合精度为确定性软件模拟；benchmark 计时仅作参考。
 - 详细边界与复现命令见 [docs/verification-boundary.md](verification-boundary.md)，完整 0.2.0 基线能力见下方。
 
 ## v0.2.0 基线

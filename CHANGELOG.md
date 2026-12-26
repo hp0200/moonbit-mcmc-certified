@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.2
+
+本补丁版本基于 `0.2.1`，将已在 `main` 合入的验收证据补强同步到 mooncakes 与 GitHub Release 包内容；不改变公开 API 语义、chain 序列化格式、既有 golden 哈希或 CI 配置。
+
+### 新增与变更
+
+- **实际外部参考对拍（SciPy 1.18.1 + ArviZ 1.4.0）**：`tools/gen_reference.py` 使用 SciPy 1.18.1（detmath 参考）与 ArviZ 1.4.0 split R-hat 参考重新生成 fixture 与嵌入快照；`parity/` 对拍结果为 `status=passed`、`exact=73/73`、`tolerance=74/74`、`failures=0`；ArviZ bulk ESS/mean MCSE 因估计器定义不同仅作信息性记录。
+- **真实 Why3/Z3 证明输出**：在 Z3 5.1.0 下修复 `proof/` 的 E4207 lowering 错误，直接 `moonc-prove -emit-only` + `moonc-prove -prove-whyml` 证明 9 个 VC（report `valid=9`、`invalid=0`、`timeout=0`、`oom=0`、`step_limit=0`、`unknown=0`、`failure=0`）；保留 4 个 `proof_axiomatized: true` trusted surface（`rejection_sample_model`、`serialized_payload_bytes_model`、`dimensions_positive_loop_model`、`serialized_length_valid_model`）；Windows 上 `moon prove` CLI wrapper 的 `\\?\` harness 异常、无 Z3 negative control 与真实命令输出记录在 `docs/proof-output.json`。
+- **文档修正**：修正旧基线引用、README/README.mbt.md 的 phantom `.mbti` 处理说明与 sandbox/proof 最小检查命令；同步 README 徽章、元信息行、当前版本文档导航与 `docs/RELEASE_NOTES.md` 的 v0.2.2 发布说明。
+- **版本同步**：`moon.mod`、根包 `version()`、根测试、README 徽章/元信息、`docs/RELEASE_NOTES.md` 与当前基线文档统一为 `0.2.2`；历史 `0.2.0` / `0.2.1` 发布记录保留。
+- **兼容性与发布流程**：不改变公开 API 语义、chain 序列化格式、既有 golden 哈希、业务逻辑、既有测试断言或 CI 配置；本次仅创建版本升级 PR，未执行 `moon publish`，未打 tag，不自动合并。
+
+### 验证与测试
+
+- 测试总数保持 **70**；`moon fmt --check`、`moon check --deny-warn` 与默认 / `wasm` / `wasm-gc` / `js` 后端本地复验通过（各 70 passed / 0 failed）；`native` 与 `scripts/verify.ps1` 留待维护者手动复验。
+- `README.md` 与 `README.mbt.md` 保持字节一致。
+- 外部参考对拍：`moon run tools/parity_check -- tools/reference_fixture.json` 真实输出 `status=passed`、`exact=73/73`、`tolerance=74/74`、`failures=0`。
+- 形式化验证：Z3 5.1.0 经直接 `moonc-prove -prove-whyml` 输出 `valid=9`、`invalid=0`、`unknown=0`、`failure=0`，真实输出见 `docs/proof-output.json`。
+
+### 诚实边界
+
+- 形式化证明仅限 `proof/` 整数骨架中由 lowering 生成的 9 个验证条件（Z3 5.1.0 经直接 `moonc-prove -prove-whyml`；Windows 上 `moon prove` CLI wrapper 仍因 `\\?\` 路径规范化报 `harness_error`，E4207 已消除），4 个 `proof_axiomatized: true` trusted surface 与精确 payload 乘积等式未由求解器证明，仅由固定样例桥接测试覆盖。
+- 外部参考对拍仅覆盖固定 fixture（SciPy 用于 detmath、ArviZ split R-hat 参考；ArviZ bulk ESS/mean MCSE 仅信息性），未做系统级对拍；区间证书是工程区间传播，不是统计收敛或机器检查证明；`sandbox` 仅为接口原型；混合精度为软件模拟；benchmark 计时仅参考。
+
 ## 0.2.1
 
 本补丁版本基于 `0.2.0`，使 mooncakes 包包含新版 MoonBit 编译器兼容修复，并同步文档与版本元数据。

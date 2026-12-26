@@ -1,6 +1,6 @@
 # 12 月计划验收证据映射（Acceptance Evidence）
 
-本文档将 12 月计划的 7 个项目逐项映射到实现文件、测试、运行命令与当前实测结果，并显式标注降级、原型范围或未完成边界。所有“实测结果”均来自仓库当前 `v0.2.1` 基线的真实运行记录、测试断言或 GitHub Actions 结果；未运行的 native 测试、SMT 证明或外部工具结果不作为已通过证据。
+本文档将 12 月计划的 7 个项目逐项映射到实现文件、测试、运行命令与当前实测结果，并显式标注降级、原型范围或未完成边界。所有“实测结果”均来自仓库当前 `v0.2.2` 基线的真实运行记录、测试断言或 GitHub Actions 结果；未运行的 native 测试、SMT 证明或外部工具结果不作为已通过证据。
 
 相关文档：[architecture.md](architecture.md)、[verification-boundary.md](verification-boundary.md)、[DEVELOPMENT_RETROSPECTIVE.md](DEVELOPMENT_RETROSPECTIVE.md)、[BENCHMARK.md](BENCHMARK.md)。
 
@@ -203,7 +203,7 @@
   pwsh -File .\scripts\verify.ps1
   ```
 - **当前实测结果**
-  - 仓库当前 `v0.2.1` 基线记录：`moon fmt --check`、`moon check --deny-warn` 通过；`wasm` / `wasm-gc` / `js` / `native` 四后端均 **70 passed / 0 failed**（Windows x64 + MSVC `14.44.35207`，`scripts/verify.ps1` 通过）。
+  - 仓库当前 `v0.2.2` 基线记录：`moon fmt --check`、`moon check --deny-warn` 通过；`wasm` / `wasm-gc` / `js` / `native` 四后端均 **70 passed / 0 failed**（Windows x64 + MSVC `14.44.35207`，`scripts/verify.ps1` 通过）。
   - GitHub Actions `stable-check` 已在当前主线实际运行成功（3 OS × 4 后端矩阵；历史验证基线提交 `50d29c1`，最近 main 验证运行 `51935087581`）。
   - `README.md` 与 `README.mbt.md` 字节一致；文档导航已包含本文件与 [DEVELOPMENT_RETROSPECTIVE.md](DEVELOPMENT_RETROSPECTIVE.md)，并注明 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需外部 SMT solver（`moonc` 内置 Why3 runtime）。
 - **手动验证说明**

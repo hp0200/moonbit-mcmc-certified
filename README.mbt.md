@@ -1,11 +1,11 @@
 # moonbit-mcmc-certified
 
 [![CI](https://github.com/hp0200/moonbit-mcmc-certified/actions/workflows/stable_check.yml/badge.svg)](https://github.com/hp0200/moonbit-mcmc-certified/actions/workflows/stable_check.yml)
-[![mooncakes](https://img.shields.io/badge/mooncakes-v0.2.1-green)](https://mooncakes.io/docs/#/hp0200/moonbit-mcmc-certified)
+[![mooncakes](https://img.shields.io/badge/mooncakes-v0.2.2-green)](https://mooncakes.io/docs/#/hp0200/moonbit-mcmc-certified)
 
-`hp0200/moonbit-mcmc-certified` · `v0.2.1` · `Apache-2.0`
+`hp0200/moonbit-mcmc-certified` · `v0.2.2` · `Apache-2.0`
 
-**基于 MoonBit 的跨后端 bit-exact MCMC 采样与诊断基础设施**。当前版本 `0.2.1`（M0 研究原型）。
+**基于 MoonBit 的跨后端 bit-exact MCMC 采样与诊断基础设施**。当前版本 `0.2.2`（M0 研究原型）。
 
 > 项目名中的 `certified` 代表验证纪律与研究目标，而不是对当前能力的超额声明。M0 已实现、已测试与未证明的边界见 [docs/verification-boundary.md](docs/verification-boundary.md)。
 
@@ -16,7 +16,7 @@
 - [docs/ACCEPTANCE_EVIDENCE.md](docs/ACCEPTANCE_EVIDENCE.md)：12 月计划 7 项到文件、测试、命令与实测结果的证据映射。
 - [docs/DEVELOPMENT_RETROSPECTIVE.md](docs/DEVELOPMENT_RETROSPECTIVE.md)：开发复盘、关键架构决策、AI 工具角色与开源参考边界。
 - [docs/BENCHMARK.md](docs/BENCHMARK.md)：跨后端性能基准参考结果。
-- [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)：v0.2.1 发布说明。
+- [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)：v0.2.2 发布说明。
 - [CHANGELOG.md](CHANGELOG.md)：版本变更记录。
 
 ## 🚀 快速开始
@@ -138,7 +138,7 @@ fn inspect_certificate(chains : @chain.Chains) -> Unit {
 
 本项目补齐 MoonBit 随机模拟与诊断基础设施的这一空白，与现有数值/代数生态互补；定位不是替代 Stan、PyMC、ArviZ 或 Turing.jl，也不重复实现通用数学库。
 
-### 当前版本（0.2.1，M0 研究原型）
+### 当前版本（0.2.2，M0 研究原型）
 
 M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链数据模型与规范序列化、对称/非对称随机游走 MH 与 Gibbs 接口、结构化 R-hat/ESS/MCSE 诊断、区间认证诊断与三态证书（工程区间传播）、2D Gaussian 与 2D Ising 端到端实验、混合精度与误差传播实验套件、Python/NumPy/SciPy 固定 fixture 参考对拍、ArviZ split R-hat 参考与差异报告、最小 Wasm/Agent 沙箱执行接口原型与确定性顺序降级后端、整数骨架 `.mbtp` 规格与验证边界工件（通过 `moon check` 类型/语法检查；E4207 lowering 错误已修复，直接 `moonc-prove -prove-whyml` + Z3 5.1.0 证明 9 个 VC，report `valid=9` / `unknown=0` / `failure=0`；Windows 上 `moon prove` CLI wrapper 因 `\\?\` 路径规范化报 `harness_error`，输出见 `docs/proof-output.json`），以及跨后端 golden 哈希验证。它**不是**完整的“已认证”统计库，不含形式化证明或 Stan/ArviZ 等完整参考实现系统对拍；区间认证证书是工程区间传播，不是机器检查证明或统计收敛证明；非对称 MH 覆盖具体实现与固定配置，不代表任意提议下的收敛/遍历性证明；降低精度为确定性软件模拟，不是硬件 f16/f32 认证；外部对拍为参考实现验证，不是机器检查证明；沙箱原型仅验证接口、审计日志与顺序降级路径，不宣称操作系统级隔离、真实 Wasm 宿主或配额/权限强制；整数骨架 `.mbtp` 中 9 个可 lowering 验证条件已由 Z3 5.1.0 经直接 `moonc-prove -prove-whyml` 证明（Windows 上 `moon prove` CLI wrapper 当前因 `\\?\` 路径规范化为 harness 异常；E4207 已消除），另有 4 个 `proof_axiomatized: true` trusted surface（`rejection_sample_model`、`serialized_payload_bytes_model`、`dimensions_positive_loop_model`、`serialized_length_valid_model`），精确 payload 乘积等式仅由桥接测试覆盖。
 
@@ -162,7 +162,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 | `tools/` | `gen_reference.py` Python 参考生成器、`reference_fixture.json` 样本 fixture、`parity_check/` MoonBit 对拍 CLI |
 | `scripts/env.ps1` | 自动探测并激活 Visual Studio/MSVC 开发者环境，验证 `cl.exe` |
 | `scripts/verify.ps1` | 运行 `moon fmt --check`、`moon check --deny-warn` 与四后端测试矩阵 |
-| `docs/` | `architecture.md`（包依赖与数据流）、`verification-boundary.md`（已验证/未覆盖边界）、`DEVELOPMENT_RETROSPECTIVE.md`（开发复盘与架构决策）、`ACCEPTANCE_EVIDENCE.md`（12 月计划证据映射）、`BENCHMARK.md`（性能基准参考结果）、`RELEASE_NOTES.md`（v0.2.1 发布说明） |
+| `docs/` | `architecture.md`（包依赖与数据流）、`verification-boundary.md`（已验证/未覆盖边界）、`DEVELOPMENT_RETROSPECTIVE.md`（开发复盘与架构决策）、`ACCEPTANCE_EVIDENCE.md`（12 月计划证据映射）、`BENCHMARK.md`（性能基准参考结果）、`RELEASE_NOTES.md`（v0.2.2 发布说明） |
 | `.github/workflows/stable_check.yml` | 3 个 OS × 4 个后端的跨后端验证工作流 |
 | `README.md`、`README.mbt.md`、`LICENSE` | 项目说明（两份 README 同步）、Apache License 2.0 |
 

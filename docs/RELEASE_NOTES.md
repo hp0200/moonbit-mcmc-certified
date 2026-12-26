@@ -1,4 +1,22 @@
-# Release Notes — v0.2.1
+# Release Notes — v0.2.2
+
+本发布说明对应 `moon.mod` 的 `0.2.2` 版本基线。`0.2.2` 是补丁版本，将 `main` 已合入的验收证据补强与文档修正同步到 mooncakes 与 GitHub Release 包内容：实际 SciPy/ArviZ 参考对拍、真实 Why3/Z3 证明输出记录及旧基线/phantom `.mbti` 文档修正；不改变公开 API 语义、chain 序列化格式、既有 golden 哈希或 CI 配置。
+
+## v0.2.2 补丁内容
+
+- **SciPy 1.18.1 + ArviZ 1.4.0 实际参考对拍**：`tools/gen_reference.py` 使用 SciPy 1.18.1（detmath 参考）与 ArviZ 1.4.0 split R-hat 参考重新生成 fixture 与嵌入快照；`parity/` 对拍 `status=passed`、`exact=73/73`、`tolerance=74/74`、`failures=0`；ArviZ bulk ESS/mean MCSE 因估计器定义不同仅作信息性记录。
+- **真实 Why3/Z3 证明输出**：Z3 5.1.0 下修复 `proof/` 的 E4207 lowering 错误，直接 `moonc-prove -emit-only` + `moonc-prove -prove-whyml` 证明 9 个 VC（report `valid=9`、`invalid=0`、`timeout=0`、`oom=0`、`step_limit=0`、`unknown=0`、`failure=0`）；保留 4 个 `proof_axiomatized: true` trusted surface（`rejection_sample_model`、`serialized_payload_bytes_model`、`dimensions_positive_loop_model`、`serialized_length_valid_model`）；Windows 上 `moon prove` CLI wrapper 的 `\\?\` harness 异常与无 Z3 negative control 一并记录在 `docs/proof-output.json`。
+- **文档修正**：修正旧基线引用、README/README.mbt.md phantom `.mbti` 处理说明与 sandbox/proof 最小检查命令；README 徽章、元信息行、当前版本段落与文档导航统一到 v0.2.2。
+- **版本与兼容性**：`moon.mod`、根包 `version()`、根测试、README 徽章/元信息、`docs/RELEASE_NOTES.md` 与当前基线文档统一为 `0.2.2`；测试总数保持 **70**，`wasm` / `wasm-gc` / `js` / `native` 四后端基线保持通过；不改变公开 API 语义、chain 序列化格式、既有 golden 哈希、业务逻辑或 CI 工作流。
+- **发布流程**：本次只创建版本升级 PR；未执行 `moon publish`，未打 tag，不自动合并；维护者本地复验并合并后手动发布。
+
+### v0.2.2 诚实边界
+
+- 形式化证明仅限 `proof/` 整数骨架中由 lowering 生成的 9 个验证条件（Z3 5.1.0 经直接 `moonc-prove -prove-whyml`；Windows 上 `moon prove` CLI wrapper 仍因 `\\?\` 路径规范化报 `harness_error`，E4207 已消除），4 个 `proof_axiomatized: true` trusted surface 与精确 payload 乘积等式未由求解器证明，仅由固定样例桥接测试覆盖。
+- 外部参考对拍仅覆盖固定 fixture（SciPy 用于 detmath、ArviZ split R-hat 参考；ArviZ bulk ESS/mean MCSE 仅作信息性记录），未做 Stan / ArviZ / coda / MCMCChains.jl 系统级对拍；区间证书是工程区间传播，不是统计收敛证明或机器检查证明；R-hat / ESS / MCSE 是点估计；`sandbox` 仅为接口原型；混合精度为确定性软件模拟；benchmark 计时仅作参考。
+- 详细边界与复现命令见 [docs/verification-boundary.md](verification-boundary.md)，完整历史基线见下方 v0.2.1 / v0.2.0 记录。
+
+## v0.2.1 历史发布记录
 
 本发布说明对应 `moon.mod` 的 `0.2.1` 版本基线。`0.2.1` 是基于 `0.2.0` 的编译器兼容与文档补丁版本，用于让 mooncakes 包包含新版 MoonBit 编译器 `E0102 (pub_struct_all_private)` 兼容修复，并纳入 `0.2.0` 后续的开发复盘、验收证据与文档修正。
 

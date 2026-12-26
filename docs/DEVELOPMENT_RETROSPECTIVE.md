@@ -1,6 +1,6 @@
 # 开发复盘与 AI 工具角色（Development Retrospective）
 
-本文档复盘 `moonbit-mcmc-certified` 从 M0 基线到 `0.2.1`（含 `0.2.0` 基线与 `0.2.1` 编译器兼容补丁）的开发过程，集中记录项目背景、关键架构决策、AI 辅助开发流程、人工审查与实跑验证方式、开源参考边界及已知限制。
+本文档复盘 `moonbit-mcmc-certified` 从 M0 基线到 `0.2.2`（含 `0.2.0` 基线、`0.2.1` 编译器兼容补丁与 `0.2.2` 发布包同步）的开发过程，集中记录项目背景、关键架构决策、AI 辅助开发流程、人工审查与实跑验证方式、开源参考边界及已知限制。
 
 本文档只做技术复盘，不新增能力声明。当前可复核的边界与命令见 [verification-boundary.md](verification-boundary.md)，12 月计划逐项证据见 [ACCEPTANCE_EVIDENCE.md](ACCEPTANCE_EVIDENCE.md)，架构细节见 [architecture.md](architecture.md)。
 

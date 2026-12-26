@@ -115,7 +115,7 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 - 量化作用点：2D Gaussian MH 对提议状态与目标对数密度做量化；2D Ising Gibbs 对条件概率 `p_plus` 与记录的磁化强度/能量观测值做量化；`rng` 整数流与每链种子派生不变。基线 `PrecisionF64` 的链哈希/诊断哈希与既有 `run_gaussian_mh` / `run_ising_gibbs` 对齐。
 - 记录与证书：`MixedPrecisionRecord` 保存配置元数据（seed、model、kernel、precision、n_chains、n_steps、burn_in、模型参数、接受率口径）、接受率（MH 为 post-burn-in 提议接受比例；Gibbs sweep 固定记 1.0）、链哈希、诊断哈希、`diagnose` 点估计与 `diagnose_certified` 三态证书状态/原因/区间上下界/`ess_conservative`，以及每个参数的 `r_hat` / `ess` / `mcse` 区间覆盖标记（`inside` / `outside` / `unavailable`）。ESS 保守时只检查下界侧。
 - 序列化与入口：每条记录序列化为 `MPX1` 规范文本（所有 Double 与哈希按原始 IEEE-754 位模式的十六进制记录），支持 `to_text` / `from_text` 往返、损坏输入拒绝与 FNV-1a `text_hash`；`moon run cmd/main -- experiment` 运行固定 6 配置套件并输出规范文本，`moon run cmd/main` 默认输出保持兼容。
-- 边界：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖标记只表达点估计与工程区间包的包含关系，不构成统计收敛证明；混合精度套件未做外部对拍；外部参考对拍由 `parity/` + `tools/` 基于 Python/NumPy 固定 fixture 完成；SciPy/ArviZ 公式级对拍仍为后续。
+- 边界：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖标记只表达点估计与工程区间包的包含关系，不构成统计收敛证明；混合精度套件未做外部对拍；外部参考对拍由 `parity/` + `tools/` 基于 Python/NumPy/SciPy 固定 fixture 与 ArviZ split R-hat 参考完成；ArviZ bulk ESS/mean MCSE 因估计器不同仅作信息性记录，未做完整系统级对拍。
 
 ## 7. 沙箱执行接口原型（`sandbox`）
 
@@ -135,11 +135,11 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
   - 序列化长度/维度：`serialized_dimensions_valid_model` 与 `dimensions_positive` 对应三维正整数校验；`serialized_payload_bytes_model` 与 `serialized_payload_bytes_post` 记录正长度、8 字节倍数与 `n_chains * n_steps * n_params * 8` 关系；`serialized_length_valid_model` 与 `serialized_length_invariant` 增加总量 `<= 2147483647` 与 payload 长度一致性约束（不越界）；`dimensions_positive_loop_model` 演示带 `proof_invariant` 的循环模型。
   - RNG 整数约束：`next_below_pre` / `next_below_post` 记录 `0 < upper_bound` 与 `0 <= result < upper_bound`；`next_below_range_model` 为普通契约；`rejection_sample_model` 显式标记 `proof_axiomatized: true` 作为 trusted surface，因为当前证明模型未建模 `UInt64` 模运算/转换与拒绝采样循环。
   - 沙箱配置约束：`sandbox_dimension_valid_model`、`sandbox_quota_valid_model`、`sandbox_config_valid_model` 对应维度 `> 0`、链参数正性、`burn_in >= 0` 与配额字段 `> 0` 的声明式整数部分（不包含能力字符串校验或隔离/配额强制）。
-- 证明状态：`moon check --deny-warn` 仅检查 `.mbtp` 与契约的类型/语法；本机缺少 Why3 与 Z3/CVC5/Alt-Ergo，`moon prove` 未能运行成功，所有引理与契约仍属于待求解器证明目标。当前数学整数模型不建模运行时溢出、IEEE-754 浮点、区间包含、统计诊断或沙箱隔离/配额强制；模型函数与现有实现之间仅由固定样例测试桥接，不构成精化证明。
+- 证明状态：`moon check --deny-warn` 仅检查 `.mbtp` 与契约的类型/语法；已安装 Z3 5.1.0（`moonc` 内置 Why3 runtime）后实际运行 `moon prove proof --output-json` 退出码 1，在 proof lowering 阶段报 E4207（`proof/integer_model.mbt:54,67,181` 与 `proof/integer_spec.mbtp:70-72,95,203-207`），真实输出见 `docs/proof-output.json`，所有引理与契约仍属于待求解器证明目标。当前数学整数模型不建模运行时溢出、IEEE-754 浮点、区间包含、统计诊断或沙箱隔离/配额强制；模型函数与现有实现之间仅由固定样例测试桥接，不构成精化证明。
 
 ## 9. M1+ 扩展路线（规划，未实现）
 
-- 形式化验证推进：在安装 Why3（推荐 1.7.2）与 Z3/CVC5/Alt-Ergo 后实际运行 `moon prove`，消除 `proof_axiomatized` trusted surface 并扩展机器整数溢出建模；当前仅有 `.mbtp` 规格通过 `moon check`。
+- 形式化验证推进：修复 `proof/` 的 proof lowering E4207 错误后，在 Z3 5.1.0 等 SMT solver 下重新运行 `moon prove`，消除可消除的 `proof_axiomatized` trusted surface 并扩展机器整数溢出建模；当前仅有 `.mbtp` 规格通过 `moon check` 并已保存真实失败输出。
 - 诊断增强：rank-normalized split-R-hat、Pareto-smoothed IS、与 Stan/ArviZ 的对照测试与覆盖保证研究。
 - 采样器扩展：自适应 MH、HMC/NUTS、并行回火、离散模型与分层模型；更多非对称提议族与理论分析仍属后续扩展。
 - 平台与工具链：Linux/macOS native 的 bit-exact 验证矩阵、更多 MoonBit 版本兼容测试。

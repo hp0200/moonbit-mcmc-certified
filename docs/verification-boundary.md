@@ -6,7 +6,7 @@
 
 **当前 M0：无。**
 
-- 仓库包含 `proof/` 的 `.mbtp` 整数骨架规格与 `.mbt` 契约，但它们仅通过 `moon check --deny-warn` 的类型/语法检查；本机缺少 Why3 与 SMT solver，`moon prove` 未成功执行，仓库不包含 Lean / Coq / Isabelle / 已完成求解的 Why3/SMT 证明产物，也不声称任何 `moon prove` 目标已证明。
+- 仓库包含 `proof/` 的 `.mbtp` 整数骨架规格与 `.mbt` 契约，它们通过 `moon check --deny-warn` 的类型/语法检查。安装 Z3 5.1.0 后实际运行 `moon prove proof --output-json` 退出码为 1，在 proof lowering 阶段报 E4207（unsupported primitive operator/expression in contracted function body 或 logic body），真实输出保存在 `docs/proof-output.json`；没有任何目标被求解器证明，仓库不包含 Lean / Coq / Isabelle / 已完成求解的 Why3/SMT 证明产物。
 - `detmath` 中的 `ApproxError` 与 `Interval` 是**工程误差界与外扩区间运算**，不是经证明助手验证的舍入误差定理。
 - `diag` 中的 R-hat / ESS / MCSE 是有限样本点估计，不构成“链已收敛”或“后验统计量误差有保证”的数学证明。
 - 跨后端 bit-exact 由测试与 golden 哈希验证，不是对任意编译器/硬件组合的证明。
@@ -20,7 +20,8 @@
 - MoonBit：`0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）
 - C 工具链：MSVC `14.44.35207` + Windows SDK `10.0.26100.0`
 - Git：`2.56.0`
-- Python：3.12.0；NumPy 2.5.4；SciPy 1.18.1；ArviZ 未安装
+- Python：3.12.0；NumPy 2.5.4；SciPy 1.18.1；ArviZ 1.4.0（通过 pip 安装）
+- 求解器与证明工具：Z3 5.1.0（winget 安装）；opam 2.6.1（winget 安装）；moonc 内置 Why3 runtime，PATH 中没有外部 `why3.exe`
 
 ### 2.1 实际验证命令与结果
 
@@ -87,10 +88,11 @@
 ### 2.4 Python 参考实现对拍
 
 - 参考脚本：`tools/gen_reference.py`；生成命令：`python tools/gen_reference.py --output tools/reference_fixture.json`；样本 fixture：`tools/reference_fixture.json`（由本次实际运行生成）。
-- 实际生成环境：Python 3.12.0、NumPy 2.5.4、SciPy 1.18.1、ArviZ 未安装；`diagnostics_backends=stdlib,numpy`。SciPy 版本已记录但未用于 split R-hat / Geyer ESS 公式（SciPy 未提供对应内置实现）；ArviZ 未安装故未运行，不伪造结果。
-- 覆盖范围：SplitMix64 固定输入向量、xoshiro256** seed=0 输出/状态哈希/输出哈希、seed=42 的 `uniform_open01` 与 `next_below(17)` 确定性输出；20 组 `det_exp` / `det_log` / `det_sqrt` 输入与 Python `math` / NumPy 容差对拍；11 个 detmath 特殊值归类；5 个 Chains fixture（多参数正常链、常数退化、样本不足、非有限输入、±0 退化）的规范二进制字节/链哈希精确对拍与 Python/NumPy R-hat/ESS/MCSE 诊断参考。
+- 实际生成环境：Python 3.12.0、NumPy 2.5.4、SciPy 1.18.1、ArviZ 1.4.0（先检测到缺失，随后通过 `python -m pip install arviz` 安装）；`reference_backends=stdlib,numpy,scipy,arviz`，`diagnostics_backends=stdlib,numpy,arviz`，`detmath_backends=math,numpy,scipy`。
+- 实际 SciPy/ArviZ 使用方式：SciPy 用于 detmath 参考值（`scipy.special.expm1` + 1 近似 exp、`scipy.special.xlogy(1.0, x)` 计算 log、`scipy.linalg.sqrtm` 计算 1×1 矩阵平方根）；ArviZ 1.4.0 通过 `arviz.rhat(data, method="split")` 对主 Chains fixture 生成 split R-hat 参考并纳入容差对拍；ArviZ 的 `ess(method="bulk")` 与 `mcse(method="mean")` 使用不同估计器定义，只作为信息性参考记录在 fixture 中，不冒充与项目 Geyer ESS/MCSE 的等价实现。
+- 覆盖范围：SplitMix64 固定输入向量、xoshiro256** seed=0 输出/状态哈希/输出哈希、seed=42 的 `uniform_open01` 与 `next_below(17)` 确定性输出；20 组 `det_exp` / `det_log` / `det_sqrt` 输入与 Python `math` / NumPy / SciPy 容差对拍；11 个 detmath 特殊值归类；5 个 Chains fixture（多参数正常链、常数退化、样本不足、非有限输入、±0 退化）的规范二进制字节/链哈希精确对拍与 Python/NumPy R-hat/ESS/MCSE 诊断参考，以及主 fixture 的 ArviZ split R-hat 参考。
 - 容差（写入 fixture）：`det_exp` abs `1e-15` / rel `1e-12`；`det_log` abs `1e-14` / rel `1e-12`；`det_sqrt` abs `1e-15` / rel `1e-12`（基于 `ApproxError` 工程界加少量余量）；诊断量 abs `1e-12` / rel `1e-9`（基于 `det_sqrt` 工程界及不同求和顺序/独立参考实现的保守跨实现容差，不是形式化误差界）。比较式为 `abs(actual-reference) <= abs_tol + rel_tol * abs(reference)`。
-- 实际结果（`moon run tools/parity_check -- tools/reference_fixture.json`）：`status=passed`，`exact=73/73`，`tolerance=52/52`，`max_abs_error≈4.44e-16`，`max_rel_error≈1.63e-16`，`failures=0`。
+- 实际结果（`moon run tools/parity_check -- tools/reference_fixture.json`）：`status=passed`，`exact=73/73`，`tolerance=74/74`，`max_abs_error=4.440892098500626e-16`，`max_rel_error=1.2985370998879047e-13`，`failures=0`。
 - 缺失 fixture 的 CLI 结果为 `status=skipped`，原因包含 `dependency_missing`；生成器同时写出测试用嵌入快照 `parity/reference_fixture_data_test.mbt`（供无文件系统的 wasm-gc / js 测试读取），MoonBit 测试只读取该已提交快照，不启动 Python 子进程；`tools/parity_check` CLI 读取 `tools/reference_fixture.json`；损坏或不支持版本的 fixture 返回 `invalid`。
 
 ### 2.5 整数骨架形式化规格与 `moon prove` 边界（`proof/`）
@@ -107,13 +109,11 @@
 
 - 已通过类型/语法检查：`moon check --deny-warn` 通过（0 警告），`.mbtp` 逻辑声明与 `.mbt` 契约均通过检查；3 个桥接测试通过，wasm / wasm-gc / js / native 四后端测试总数为 70 passed / 0 failed。**`moon check` 通过不等于证明完成。**
 - 待求解器证明：`chain_offset_nonnegative`、`chain_offset_below_total`、`next_below_result_range_lemma` 以及所有函数的 `proof_require` / `proof_ensure`、局部 `proof_assert` 与循环 `proof_invariant` 义务均尚未被求解器证明。`rejection_sample_model` 标记为 `proof_axiomatized: true`，属于显式 trusted surface（不伪装为已证明）。
-- 本机 `moon prove` 实际状态：`moon prove proof`（以及 `moon prove proof --output-json`）实际退出码 `-1`，报错：`failed to locate any SMT solver for moon prove: searched for alt-ergo, cvc5, z3 in PATH... Install at least one of: Alt-Ergo, CVC5, Z3.`；PATH 中也未找到 `why3`、`z3`、`cvc5`、`alt-ergo`。因此未产生任何证明成功结果，全部目标保留为待证明。
-- 安装依赖后的手动命令（Why3 推荐 `1.7.2`，至少安装 Alt-Ergo / CVC5 / Z3 之一）：
+- 本机 `moon prove` 实际状态（2026-12-26）：通过 `winget install --id Microsoft.Z3 -e` 安装 Microsoft.Z3 `5.1.0`（`z3 --version` 输出 `Z3 version 5.1.0 - 64 bit`）；`winget search why3` 无匹配包，另已通过 winget 安装 `OCaml.opam` `2.6.1`，但当前 `moonc` 已内置 Why3 runtime（`moon prove` 不再要求 PATH 中存在外部 `why3.exe`）。将 Z3 的 winget `bin` 目录加入 `PATH`/设置 `Z3PATH` 后实际运行 `moon prove proof --output-json`，退出码为 `1`，stdout 产生 20 条 JSONL 诊断（均为 `error_code: 4207`：`unsupported primitive operator in contracted function body`、`unsupported expression in contracted function body`、`unsupported primitive operator in logic body` 等），定位到 `proof/integer_model.mbt:54,67,181` 与 `proof/integer_spec.mbtp:70-72,95,203-207`；命令环境、stdout 与 stderr 的真实记录保存为 `docs/proof-output.json`（stderr 为空）。因此未得到任何求解器证明结果，已证明目标仍为 0。
+- 手动复现命令（新开 PowerShell 让 winget 更新后的 PATH 生效，或显式把 Z3 `bin` 目录加入 PATH）：
 
 ```powershell
-# 需预先安装 Why3 与至少一个外部 SMT solver
-moon prove
-moon prove proof
+z3 --version
 moon prove proof --output-json
 ```
 
@@ -126,20 +126,20 @@ moon prove proof --output-json
 - 无浮点运算 IEEE-754 正确性证明、区间端点舍入证明或形式化统计证明。
 - `det_exp` / `det_log` / `det_sqrt` 不是正确舍入实现；其误差界（约 `1e-13` 相对量级）是工程界，未对所有输入给出机器检查证明。
 - `Interval` 对 `exp` / `log` / `sqrt` 的外扩基于上述工程界与 `next_up` / `next_down`，在极端值、次正规数边界和 NaN/Inf 组合上未穷尽验证。
-- `diag.diagnose_certified` 的 R-hat / ESS / MCSE 区间来自 `detmath::Interval` 外扩传播（输入 double 作为精确点区间，基于既有 `ApproxError` 工程界、`next_up` / `next_down` 与区间 `sqrt` 实现），是工程区间传播，不是机器检查的 IEEE-754 舍入证明或定理证明；新增的 `proof/` 整数骨架规格仅通过 `moon check`，因缺少 Why3/SMT solver 未成功运行 `moon prove`，不构成该证书或浮点/区间结论的证明工件；仓库不包含 Lean / Coq / Isabelle / 已完成求解的 Why3/SMT 证明产物。
+- `diag.diagnose_certified` 的 R-hat / ESS / MCSE 区间来自 `detmath::Interval` 外扩传播（输入 double 作为精确点区间，基于既有 `ApproxError` 工程界、`next_up` / `next_down` 与区间 `sqrt` 实现），是工程区间传播，不是机器检查的 IEEE-754 舍入证明或定理证明；新增的 `proof/` 整数骨架规格仅通过 `moon check`，`moon prove` 实际运行在 proof lowering 阶段因 E4207 失败（见 `docs/proof-output.json`），不构成该证书或浮点/区间结论的证明工件；仓库不包含 Lean / Coq / Isabelle / 已完成求解的 Why3/SMT 证明产物。
 - 三态证书 `Proven` / `Undecidable` / `Failed` 只是区间包络相对于既有阈值（R-hat ≤ 1.01、ESS ≥ 400）的分类，不是统计收敛证明；`Proven` 不保证链已收敛、后验均值无偏或区间覆盖正确，`Failed` 不是假设检验结论，`Undecidable` 也不代表发散或非收敛。
 - ESS 严格区间传播遇到 Geyer pair 区间跨越 0 时，改用保守截断界计算 `ess_interval` 并设置 `ess_conservative = true`，原因码标记保守分支；该区间仍由外扩区间传播得到，不是普通 f64 点估计，不得把单侧保守下界当作双侧区间。无法建立有效包络时证书标记 `Undecidable` 并给出区间错误原因。
 - MCSE 区间由 `var_hat` 区间与 ESS 区间经 `Interval::div` / `Interval::sqrt` 传播；MCSE 只报告上下界，不引入新的通过/失败阈值。区间跨零、定义域或非有限区间分别以 `interval_division_by_zero` / `interval_domain_error` / `interval_non_finite` 等原因处理。
 - 证书的规范序列化（`CERT` v1）与 `hash` 只保证确定性编码与位级比较，不构成对证书数值含义的独立背书；严格边界和后续形式化证明仍属未覆盖范围。
 - 混合精度实验的 `PrecisionSimF32` / `PrecisionSimF16` 是纯 MoonBit 整数位操作对 Double 有效位舍入的确定性软件模拟（round-to-nearest-even，保留符号与 Double 指数范围、±0/±Inf，NaN 规范化），不是硬件 f16/f32 运算或硬件认证。
 - 混合精度实验的区间上下界与覆盖标记直接复用 `diagnose_certified` 工程区间；区间界为工程区间，不是形式化证明；`inside` / `outside` / `unavailable` 只表示点估计与工程区间包的包含关系（ESS 保守时仅检查下界侧），不代表统计收敛或外部参考实现误差认证。
-- 已通过 `tools/gen_reference.py` 与 `parity` 对固定 fixture 进行 Python/标准库 + NumPy 参考对拍；SciPy 版本仅记录、ArviZ 未安装未运行。外部对拍为参考实现验证，不是机器检查证明；覆盖范围、环境与容差见 2.4。
+- 已通过 `tools/gen_reference.py` 与 `parity` 对固定 fixture 进行 Python/标准库 + NumPy + SciPy detmath 参考与 ArviZ split R-hat 参考对拍；ArviZ bulk ESS/mean MCSE 因估计器定义差异仅作为信息性记录，不纳入紧容差断言。外部对拍为参考实现验证，不是机器检查证明；覆盖范围、环境与容差见 2.4。
 
 ### 3.2 统计诊断
 
 - R-hat、ESS、MCSE 是点估计；`DiagnosticTrusted` 仅表示在给定启发式阈值下未见明显红旗，**不保证**链已收敛、后验均值无偏或区间覆盖正确。
 - `diagnose` 的启发式 `DiagnosticTrusted` 与 `diagnose_certified` 的三态证书语义必须分离：前者是点估计阈值标签，后者只是工程区间包络与同一阈值的分类，二者都不是统计收敛证明。
-- ESS 采用简化的 pooled autocorrelation + Geyer initial positive sequence；未与 Stan / ArviZ 等参考实现在多种病态目标上系统对照。
+- ESS 采用简化的 pooled autocorrelation + Geyer initial positive sequence；当前仅用 ArviZ split R-hat 对固定 fixture 做主参考（ArviZ bulk ESS/mean MCSE 为不同估计器，仅作信息性记录），未与 Stan / ArviZ 等参考实现在多种病态目标上系统对照。
 - 未实现多链 split-R-hat 之外的高级诊断（如 Pareto-smoothed importance sampling、rank-normalized split-R-hat、divergence 检查等）。
 
 ### 3.3 跨后端 bit-exact 的边界
@@ -167,20 +167,20 @@ moon prove proof --output-json
 - `sandbox` 包仅为最小 Wasm/Agent 沙箱执行接口原型与确定性内存/顺序降级后端（`InProcessBackend`）；`SandboxQuota` / `SandboxCapabilities` 字段仅作为声明元数据记录并序列化，当前不强制资源上限、文件系统/网络或模块权限限制。
 - 当前不启动真实 Wasm 组件/宿主运行时，不提供操作系统级安全隔离；`InProcessBackend` 仅路由 `Gaussian2DMH` + `PrecisionF64` 到既有 `run_gaussian_mh` / `diagnose_certified`，`sim_f32` / `sim_f16` 显式返回 `unsupported_precision`。不得将接口原型或审计日志视为安全隔离或配额强制的证明。
 - `SBX1` 配置与 `AUD1` 审计日志是确定性规范文本 + FNV-1a 64 位指纹，不含认证加密或签名字段；损坏或不一致文本解析返回 `None`。
-- GitHub Actions 工作流已配置四后端矩阵，且 `stable-check` 已在当前仓库的 GitHub Actions 上实际运行成功（验证基线提交 `50d29c1`，3 OS × 4 后端 12 个矩阵项通过）；后续改动仍以实际 CI 运行结果为准。本机 native 与 `scripts/verify.ps1` 的手动复现命令保留在下方第 4 节，适用范围仍限当前已验证环境。
+- GitHub Actions 工作流已配置四后端矩阵，且 `stable-check` 已在当前仓库的 GitHub Actions 上实际运行成功（3 OS × 4 后端 12 个矩阵项通过；历史验证基线提交 `50d29c1`，最近 main 验证运行 `51935087581`）；后续改动仍以实际 CI 运行结果为准。本机 native 与 `scripts/verify.ps1` 的手动复现命令保留在下方第 4 节，适用范围仍限当前已验证环境。
 
 ### 3.7 外部参考对拍边界
 
 - 外部对拍为参考实现验证，不是机器检查证明或统计收敛证明；`parity` 通过只说明固定 fixture 下 MoonBit 结果与 Python/NumPy 参考在声明的精确/容差规则内一致。
 - 当前仅覆盖 `tools/reference_fixture.json` 中的固定输入、固定 Chains 与有限特殊值集合，不代表对所有输入域、任意 MCMC 模型或全部目标分布的数值正确性保证。
-- 可选依赖降级规则：无 NumPy 时仅运行标准库参考并标注 `backend=stdlib`；无 SciPy/ArviZ 时不伪造对应结果；本机 SciPy 可用但未用于 split R-hat / Geyer ESS 公式，ArviZ 未安装未运行；未进行 Stan / coda / MCMCChains.jl 等系统对拍。
+- 可选依赖降级规则：无 NumPy 时仅运行标准库参考并标注 `backend=stdlib`；无 SciPy/ArviZ 时不伪造对应结果并保留 `null`/缺失字段；本机 SciPy 1.18.1 已用于 detmath 参考，ArviZ 1.4.0 已用于 split R-hat 参考，ArviZ bulk ESS/mean MCSE 仅作信息性记录；未进行 Stan / coda / MCMCChains.jl 等系统对拍。
 - 容差是 fixture 中显式声明的跨实现比较阈值，不是形式化误差界；实际 fixture 与测试均不启动 Python/SciPy 子进程，重新生成 fixture 需手动运行 `tools/gen_reference.py`。
 - 缺失 fixture 显式返回 `skipped` / `dependency_missing`，损坏或不支持版本返回 `invalid`，均不得当作通过。
 
 ### 3.8 整数骨架形式化验证边界
 
 - 当前 `proof/` 包仅提供整数骨架规格与可检查契约；`moon check --deny-warn` 通过只说明逻辑声明/契约通过类型与语法检查，不等于 `moon prove` 已证明任何目标。
-- 本机缺少 Why3 与 Z3/CVC5/Alt-Ergo，`moon prove proof` 与 `moon prove proof --output-json` 均以退出码 `-1` 失败（缺少 SMT solver），因此当前“已证明”仍为无。
+- 已安装 Z3 5.1.0 并实际运行 `moon prove proof --output-json`，但退出码为 `1`、在 proof lowering 阶段报 E4207（未支持的 contracted function body / logic body 操作），真实输出见 `docs/proof-output.json`；没有任何目标被求解器证明，因此当前“已证明”仍为无。
 - trusted surface：`rejection_sample_model` 显式 `proof_axiomatized: true`，覆盖 `UInt64` 模运算/转换与拒绝采样循环语义；未使用或声称已证明的其他系统函数/数值路径不在此列。
 - 不在范围：浮点运算与区间/误差界、统计收敛或诊断证书、混合精度 / 硬件 f16/f32、沙箱隔离/配额/权限强制、运行时机器整数溢出、模型函数与运行时实现的精化等价；这些仅由既有测试（或尚未覆盖）负责，不是形式化证明。
 
@@ -191,7 +191,7 @@ moon prove proof --output-json
 pwsh -File .\scripts\verify.ps1
 # 运行混合精度实验套件（规范文本输出）
 moon run cmd/main -- experiment
-# 重新生成 Python 参考 fixture（需 Python；可选 NumPy/SciPy/ArviZ）
+# 重新生成 Python 参考 fixture（需 Python；本机使用 NumPy 2.5.4 + SciPy 1.18.1 + ArviZ 1.4.0）
 python tools/gen_reference.py --output tools/reference_fixture.json
 # 运行 MoonBit 侧参考对拍并输出差异报告
 moon run tools/parity_check -- tools/reference_fixture.json
@@ -211,11 +211,11 @@ moon test --target native --deny-warn
 pwsh -File .\scripts\verify.ps1
 ```
 
-安装 Why3（推荐 `1.7.2`）与至少一个外部 SMT solver（Z3 / CVC5 / Alt-Ergo）后的手动证明命令（当前环境未安装，以下命令尚未成功执行）：
+已安装 Z3 5.1.0（winget）后的手动证明尝试命令（`moonc` 内置 Why3 runtime；真实输出见 `docs/proof-output.json`，当前在 proof lowering 阶段因 E4207 失败）：
 
 ```powershell
-moon prove
-moon prove proof
+# 新开 PowerShell 使 winget 的 Z3 路径生效，或临时将 Z3 的 bin 目录加入 PATH
+z3 --version
 moon prove proof --output-json
 ```
 
@@ -229,4 +229,4 @@ for target in wasm wasm-gc js native; do
 done
 ```
 
-如需将任何“已测试”能力提升为“已证明”，应在后续里程碑中安装 Why3 与 SMT solver、实际运行 `moon prove` 并保存/审查证明工件，而不是仅修改规格、`moon check` 结果或本文件的措辞。当前所有整数骨架规格仍按“已检查、待证明”记录。
+如需将任何“已测试”能力提升为“已证明”，应先修复 proof lowering 的 E4207 错误并让 `moon prove` 成功产生求解器证明工件，再审查并保存真实输出，而不是仅修改规格、`moon check` 结果或本文件的措辞。当前所有整数骨架规格仍按“已检查、待证明”记录。

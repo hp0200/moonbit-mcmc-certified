@@ -3,9 +3,10 @@
 
 The script uses only the Python standard library for required sections.
 NumPy, SciPy, and ArviZ are detected at runtime and recorded in the fixture;
-NumPy is used as an additional independent diagnostic implementation when
-available. Missing optional packages are reported explicitly and are never
-fabricated.
+NumPy provides the additional independent vectorized diagnostic reference,
+SciPy provides detmath reference values (expm1/xlogy/sqrtm), and ArviZ provides
+the split R-hat reference when available. Missing optional packages are
+reported explicitly and are never fabricated.
 """
 
 from __future__ import annotations
@@ -31,8 +32,12 @@ except Exception:  # pragma: no cover - optional dependency
 
 try:
     import scipy  # type: ignore
+    import scipy.linalg as scipy_linalg  # type: ignore
+    import scipy.special as scipy_special  # type: ignore
 except Exception:  # pragma: no cover - optional dependency
     scipy = None
+    scipy_linalg = None
+    scipy_special = None
 
 try:
     import arviz  # type: ignore
@@ -532,6 +537,47 @@ def diagnose_json(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def scipy_detmath_reference(func_name: str, value: float) -> Optional[float]:
+    if scipy_special is None:
+        return None
+    try:
+        if func_name == "det_exp":
+            return float(scipy_special.expm1(value) + 1.0)
+        if func_name == "det_log":
+            return float(scipy_special.xlogy(1.0, value))
+        if func_name == "det_sqrt":
+            if scipy_linalg is None or np is None:
+                return None
+            result = scipy_linalg.sqrtm(np.array([[value]], dtype=np.float64))[0, 0]
+            return float(np.real(result))
+    except Exception:
+        return None
+    return None
+
+
+def diagnose_arviz(chains: List[List[List[float]]]) -> Optional[dict[str, Any]]:
+    if arviz is None or np is None:
+        return None
+    try:
+        import xarray as xr  # type: ignore
+    except Exception:
+        return None
+    try:
+        array = np.array(chains, dtype=np.float64)
+        data = xr.DataArray(array, dims=("chain", "draw", "param"))
+        r_hat = np.asarray(arviz.rhat(data, method="split").values).reshape(-1)
+        ess = np.asarray(arviz.ess(data, method="bulk").values).reshape(-1)
+        mcse = np.asarray(arviz.mcse(data, method="mean").values).reshape(-1)
+        return {
+            "r_hat": [metric_json(float(value)) for value in r_hat],
+            "ess_bulk": [metric_json(float(value)) for value in ess],
+            "mcse_mean": [metric_json(float(value)) for value in mcse],
+            "methods": {"r_hat": "split", "ess": "bulk", "mcse": "mean"},
+        }
+    except Exception:
+        return None
+
+
 def make_main_case() -> dict[str, Any]:
     n_chains, n_steps, n_params = 4, 40, 2
     seed = 20260707
@@ -555,6 +601,7 @@ def make_main_case() -> dict[str, Any]:
     )
     stdlib = diagnose(chains)
     numpy_result = diagnose_numpy(chains) if np is not None else None
+    arviz_result = diagnose_arviz(chains)
     return {
         "name": "main_reference_chains",
         "n_chains": n_chains,
@@ -570,6 +617,7 @@ def make_main_case() -> dict[str, Any]:
         "reference_numpy": diagnose_json(numpy_result)
         if numpy_result is not None
         else None,
+        "reference_arviz": arviz_result,
     }
 
 
@@ -674,17 +722,17 @@ def build_fixture() -> dict[str, Any]:
         "det_exp": {
             "abs": 1.0e-15,
             "rel": 1.0e-12,
-            "basis": "det_exp ApproxError engineering bound (abs 1e-15, rel 1e-13) plus 10x headroom for Python math/NumPy comparison",
+            "basis": "det_exp ApproxError engineering bound (abs 1e-15, rel 1e-13) plus 10x headroom for Python math/NumPy/SciPy comparison",
         },
         "det_log": {
             "abs": 1.0e-14,
             "rel": 1.0e-12,
-            "basis": "det_log ApproxError engineering bound (abs 1e-14, rel 1e-13) plus headroom for Python math/NumPy comparison",
+            "basis": "det_log ApproxError engineering bound (abs 1e-14, rel 1e-13) plus headroom for Python math/NumPy/SciPy comparison",
         },
         "det_sqrt": {
             "abs": 1.0e-15,
             "rel": 1.0e-12,
-            "basis": "det_sqrt ApproxError engineering bound (abs 0, rel 1e-14) plus headroom for Python math/NumPy comparison",
+            "basis": "det_sqrt ApproxError engineering bound (abs 0, rel 1e-14) plus headroom for Python math/NumPy/SciPy comparison",
         },
     }
 
@@ -718,6 +766,10 @@ def build_fixture() -> dict[str, Any]:
                 entry["reference_numpy"] = metric_json(ref_np)
             else:
                 entry["reference_numpy"] = None
+            ref_scipy = scipy_detmath_reference(func_name, value)
+            entry["reference_scipy"] = (
+                metric_json(ref_scipy) if ref_scipy is not None else None
+            )
             detmath_entries.append(entry)
 
     zero = 0.0
@@ -763,20 +815,22 @@ def build_fixture() -> dict[str, Any]:
         notes.append(
             "NumPy not installed; diagnostics reference uses the Python standard-library implementation only (backend=stdlib)."
         )
-    if scipy is not None:
+    if scipy_special is not None or scipy_linalg is not None:
         notes.append(
-            f"SciPy {getattr(scipy, '__version__', 'unknown')} detected, but no SciPy built-in split R-hat/Geyer ESS formula is used; NumPy hand-written reference is used for the additional reference."
+            f"SciPy {getattr(scipy, '__version__', 'unknown')} detected and used for detmath references: scipy.special.expm1 for exp, scipy.special.xlogy(1, x) for log, and scipy.linalg.sqrtm for sqrt."
         )
     else:
         notes.append(
-            "SciPy not installed; no SciPy reference path was run (not fabricated)."
+            "SciPy not installed; no SciPy detmath reference path was run (not fabricated)."
         )
     if arviz is not None:
         notes.append(
-            f"ArviZ {getattr(arviz, '__version__', 'unknown')} detected; ArviZ formula parity is not implemented in this fixture."
+            f"ArviZ {getattr(arviz, '__version__', 'unknown')} detected and used for split R-hat on main_reference_chains via arviz.rhat(..., method='split'); ArviZ bulk ESS and mean MCSE use different estimator definitions and are recorded as informational references (not tight-tolerance assertions)."
         )
     else:
-        notes.append("ArviZ not installed; no ArviZ reference path was run (not fabricated).")
+        notes.append(
+            "ArviZ not installed; no ArviZ reference path was run (not fabricated)."
+        )
 
     fixture = {
         "format_version": 1,
@@ -793,7 +847,23 @@ def build_fixture() -> dict[str, Any]:
             if arviz is not None
             else None,
             "diagnostics_backends": ["stdlib"]
-            + (["numpy"] if np is not None else []),
+            + (["numpy"] if np is not None else [])
+            + (["arviz"] if arviz is not None else []),
+            "detmath_backends": ["math"]
+            + (["numpy"] if np is not None else [])
+            + (
+                ["scipy"]
+                if scipy_special is not None or scipy_linalg is not None
+                else []
+            ),
+            "reference_backends": ["stdlib"]
+            + (["numpy"] if np is not None else [])
+            + (
+                ["scipy"]
+                if scipy_special is not None or scipy_linalg is not None
+                else []
+            )
+            + (["arviz"] if arviz is not None else []),
             "command": "python tools/gen_reference.py --output tools/reference_fixture.json",
             "notes": notes,
         },
@@ -817,7 +887,7 @@ def build_fixture() -> dict[str, Any]:
         "diagnostics_tolerances": {
             "abs": 1.0e-12,
             "rel": 1.0e-9,
-            "basis": "det_sqrt engineering bound ~1e-14 plus different summation order and independent NumPy/Python implementation; relative 1e-9 is a conservative cross-implementation tolerance, not a formal error bound.",
+            "basis": "det_sqrt engineering bound ~1e-14 plus different summation order and independent NumPy/Python reference implementations; ArviZ split R-hat (method='split') is compared within this tolerance, while ArviZ bulk ESS/mean MCSE are informational due estimator differences; relative 1e-9 is a conservative cross-implementation tolerance, not a formal error bound.",
         },
         "diagnostics_cases": make_diagnostics_cases(),
     }
@@ -867,12 +937,13 @@ def main() -> int:
     if args.mbt_output is not None:
         print(f"wrote {args.mbt_output}")
     print(
-        "python={python} numpy={numpy} scipy={scipy} arviz={arviz} diagnostics_backends={backends}".format(
+        "python={python} numpy={numpy} scipy={scipy} arviz={arviz} reference_backends={backends} diagnostics_backends={diagnostics}".format(
             python=env["python_version"],
             numpy=env["numpy_version"] or "missing",
             scipy=env["scipy_version"] or "missing",
             arviz=env["arviz_version"] or "missing",
-            backends=",".join(env["diagnostics_backends"]),
+            backends=",".join(env["reference_backends"]),
+            diagnostics=",".join(env["diagnostics_backends"]),
         )
     )
     print(

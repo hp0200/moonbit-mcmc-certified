@@ -115,7 +115,7 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 - 量化作用点：2D Gaussian MH 对提议状态与目标对数密度做量化；2D Ising Gibbs 对条件概率 `p_plus` 与记录的磁化强度/能量观测值做量化；`rng` 整数流与每链种子派生不变。基线 `PrecisionF64` 的链哈希/诊断哈希与既有 `run_gaussian_mh` / `run_ising_gibbs` 对齐。
 - 记录与证书：`MixedPrecisionRecord` 保存配置元数据（seed、model、kernel、precision、n_chains、n_steps、burn_in、模型参数、接受率口径）、接受率（MH 为 post-burn-in 提议接受比例；Gibbs sweep 固定记 1.0）、链哈希、诊断哈希、`diagnose` 点估计与 `diagnose_certified` 三态证书状态/原因/区间上下界/`ess_conservative`，以及每个参数的 `r_hat` / `ess` / `mcse` 区间覆盖标记（`inside` / `outside` / `unavailable`）。ESS 保守时只检查下界侧。
 - 序列化与入口：每条记录序列化为 `MPX1` 规范文本（所有 Double 与哈希按原始 IEEE-754 位模式的十六进制记录），支持 `to_text` / `from_text` 往返、损坏输入拒绝与 FNV-1a `text_hash`；`moon run cmd/main -- experiment` 运行固定 6 配置套件并输出规范文本，`moon run cmd/main` 默认输出保持兼容。
-- 边界：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖标记只表达点估计与工程区间包的包含关系，不构成统计收敛证明；混合精度套件未做外部对拍；外部参考对拍由 `parity/` + `tools/` 基于 Python/NumPy 固定 fixture 完成；SciPy/ArviZ 公式级对拍仍为后续。
+- 边界：降低精度为确定性软件模拟，不是硬件 f16/f32 认证；区间界为工程区间，不是形式化证明；覆盖标记只表达点估计与工程区间包的包含关系，不构成统计收敛证明；混合精度套件未做外部对拍；外部参考对拍由 `parity/` + `tools/` 基于 Python/NumPy/SciPy 固定 fixture 与 ArviZ split R-hat 参考完成；ArviZ bulk ESS/mean MCSE 因估计器不同仅作信息性记录，未做完整系统级对拍。
 
 ## 7. 沙箱执行接口原型（`sandbox`）
 
@@ -132,14 +132,14 @@ payload                 n_chains*n_steps*n_params * u64 (raw IEEE-754 bits)
 - 规格布局：`proof/integer_spec.mbtp` 定义逻辑侧谓词、模型函数与引理；`proof/integer_model.mbt` 定义可执行整数骨架模型及 `where { proof_require / proof_ensure / proof_axiomatized / proof_reasoning }` 契约；`proof/integer_model_test.mbt` 用固定样例桥接现有布局与校验行为。
 - 覆盖的不变量：
   - `Chains` 扁平化索引：`chain_offset_logic` 与 `chain_offset_invariant` 要求维度为正、索引在界内，且 `offset == (chain * n_steps + step) * n_params + param`、`0 <= offset < n_chains * n_steps * n_params`；`chain_offset_model` 带 `proof_require` / `proof_ensure` 与局部 `proof_assert`。
-  - 序列化长度/维度：`serialized_dimensions_valid_model` 与 `dimensions_positive` 对应三维正整数校验；`serialized_payload_bytes_model` 与 `serialized_payload_bytes_post` 记录正长度、8 字节倍数与 `n_chains * n_steps * n_params * 8` 关系；`serialized_length_valid_model` 与 `serialized_length_invariant` 增加总量 `<= 2147483647` 与 payload 长度一致性约束（不越界）；`dimensions_positive_loop_model` 演示带 `proof_invariant` 的循环模型。
-  - RNG 整数约束：`next_below_pre` / `next_below_post` 记录 `0 < upper_bound` 与 `0 <= result < upper_bound`；`next_below_range_model` 为普通契约；`rejection_sample_model` 显式标记 `proof_axiomatized: true` 作为 trusted surface，因为当前证明模型未建模 `UInt64` 模运算/转换与拒绝采样循环。
+  - 序列化长度/维度：`serialized_dimensions_valid_model` 与 `dimensions_positive` 对应三维正整数校验（普通契约，已证明）；`serialized_payload_bytes_model` 与 `serialized_length_valid_model` 因 lowering 不支持 Int32→Int64 转换改为 `proof_axiomatized: true` trusted surface；`serialized_payload_bytes_post` / `serialized_length_invariant` 弱化为维度正性、正长度、8 字节对齐与上界 `<= 17179869176L`，精确的 `n_chains * n_steps * n_params * 8` 乘积等式不在求解器契约内、仅由桥接测试固定样例覆盖；`dimensions_positive_loop_model` 因 lowering 不支持 `FixedArray::from_array` 改为 axiomatized trusted surface。
+  - RNG 整数约束：`next_below_pre` / `next_below_post` 记录 `0 < upper_bound` 与 `0 <= result < upper_bound`；`next_below_value_accepted` 弱化为 `(0 < upper_bound) && (value >= 0UL)`（移除不支持的 UInt64 转换/模运算）；`next_below_range_model` 为普通契约（已证明）；`rejection_sample_model` 显式标记 `proof_axiomatized: true` 作为 trusted surface，因为当前证明模型未建模 `UInt64` 模运算/转换与拒绝采样循环。
   - 沙箱配置约束：`sandbox_dimension_valid_model`、`sandbox_quota_valid_model`、`sandbox_config_valid_model` 对应维度 `> 0`、链参数正性、`burn_in >= 0` 与配额字段 `> 0` 的声明式整数部分（不包含能力字符串校验或隔离/配额强制）。
-- 证明状态：`moon check --deny-warn` 仅检查 `.mbtp` 与契约的类型/语法；本机缺少 Why3 与 Z3/CVC5/Alt-Ergo，`moon prove` 未能运行成功，所有引理与契约仍属于待求解器证明目标。当前数学整数模型不建模运行时溢出、IEEE-754 浮点、区间包含、统计诊断或沙箱隔离/配额强制；模型函数与现有实现之间仅由固定样例测试桥接，不构成精化证明。
+- 证明状态：`moon check --deny-warn` 检查 `.mbtp` 与契约的类型/语法；E4207 lowering 错误已修复（`moon prove proof --output-json` stdout 为空、`.mlw`/`.mi` 正常生成），但本机 Windows 上 `moon` CLI wrapper 在求解器前因 `\\?\` 路径规范化报 `mkdir "\\\\?"` harness anomaly（退出 1、`harness_error`，真实输出见 `docs/proof-output.json`）。直接调用同一 `moonc-prove -emit-only` + `moonc-prove -prove-whyml` 两步（相对路径，`moonc` 内置 Why3 runtime，Z3 5.1.0 在 PATH）退出 0：report `result=success`，`valid=9, invalid=0, timeout=0, oom=0, step_limit=0, unknown=0, failure=0`，9 个已证明目标为 `chain_offset_nonnegative'vc`、`chain_offset_below_total'vc`、`next_below_result_range_lemma'vc`、`chain_offset_model'vc`、`serialized_dimensions_valid_model'vc`、`next_below_range_model'vc`、`sandbox_dimension_valid_model'vc`、`sandbox_quota_valid_model'vc`、`sandbox_config_valid_model'vc`（Why3 session 均为 Z3 5.1.0 `status="valid"`）；无 Z3 的 negative control 为 `failure=39 / no prover available`。Trusted surface 共 4 个（`rejection_sample_model`、`serialized_payload_bytes_model`、`dimensions_positive_loop_model`、`serialized_length_valid_model`）；精确 payload 乘积等式与循环实现未由求解器证明。当前数学整数模型不建模运行时溢出、IEEE-754 浮点、区间包含、统计诊断或沙箱隔离/配额强制；模型函数与现有实现之间仅由固定样例测试桥接，不构成精化证明。
 
 ## 9. M1+ 扩展路线（规划，未实现）
 
-- 形式化验证推进：在安装 Why3（推荐 1.7.2）与 Z3/CVC5/Alt-Ergo 后实际运行 `moon prove`，消除 `proof_axiomatized` trusted surface 并扩展机器整数溢出建模；当前仅有 `.mbtp` 规格通过 `moon check`。
+- 形式化验证推进：规避/修复 `moon prove` 在 Windows 上的 `\\?\` harness 异常；逐步消除 4 个 `proof_axiomatized` trusted surface（恢复精确 payload 乘积等式、循环模型与 UInt64 建模），并扩展机器整数溢出建模；当前已有 9 个整数骨架 VC 由 Z3 5.1.0 经直接 `moonc-prove -prove-whyml` 证明，真实输出保存在 `docs/proof-output.json`。
 - 诊断增强：rank-normalized split-R-hat、Pareto-smoothed IS、与 Stan/ArviZ 的对照测试与覆盖保证研究。
 - 采样器扩展：自适应 MH、HMC/NUTS、并行回火、离散模型与分层模型；更多非对称提议族与理论分析仍属后续扩展。
 - 平台与工具链：Linux/macOS native 的 bit-exact 验证矩阵、更多 MoonBit 版本兼容测试。

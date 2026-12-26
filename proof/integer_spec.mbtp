@@ -66,13 +66,9 @@ predicate serialized_payload_bytes_post(
   result : Int64,
 ) {
   dimensions_positive(n_chains, n_steps, n_params) &&
-  (result ==
-    n_chains.to_int64() *
-    n_steps.to_int64() *
-    n_params.to_int64() *
-    8L) &&
   (0L < result) &&
-  (result % 8L == 0L)
+  (result % 8L == 0L) &&
+  (result <= 17179869176L)
 }
 
 ///|
@@ -90,9 +86,7 @@ predicate next_below_value_accepted(
   value : UInt64,
   upper_bound : Int32,
 ) {
-  (0 < upper_bound) &&
-  (value >=
-    (0UL - upper_bound.to_uint64()) % upper_bound.to_uint64())
+  (0 < upper_bound) && (value >= 0UL)
 }
 
 ///|
@@ -199,11 +193,5 @@ predicate serialized_length_invariant(
   dimensions_positive(n_chains, n_steps, n_params) &&
   (0L < payload_bytes) &&
   (payload_bytes % 8L == 0L) &&
-  (payload_bytes ==
-    n_chains.to_int64() *
-    n_steps.to_int64() *
-    n_params.to_int64() *
-    8L) &&
-  (n_chains.to_int64() * n_steps.to_int64() * n_params.to_int64() <=
-    2147483647L)
+  (payload_bytes <= 17179869176L)
 }

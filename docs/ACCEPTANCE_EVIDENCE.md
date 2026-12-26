@@ -10,10 +10,10 @@
 | --- | --- | --- | --- |
 | 1 | 区间认证诊断 | 已实现（工程区间） | `diagnose_certified` 输出 `Proven` / `Undecidable` / `Failed` 三态证书、ESS 保守界、`CERT` v1 序列化与哈希；原 `diagnose` 保持兼容 |
 | 2 | 混合精度与跨后端误差传播实验 | 已实现（软件模拟） | 固定 6 配置套件、`MPX1` 规范文本、精度变化可观测与区间覆盖标记；低精度为软件模拟而非硬件认证 |
-| 3 | 外部参考实现对拍 | 部分实现（固定 fixture 已完成） | Python/NumPy 固定 fixture 对拍通过：`exact=73/73`、`tolerance=52/52`、`failures=0`；SciPy 未用于内置公式，ArviZ 未安装未运行 |
+| 3 | 外部参考实现对拍 | 已实现（固定 fixture + SciPy/ArviZ 补强） | Python/NumPy/SciPy 固定 fixture 与 ArviZ split R-hat 对拍通过：`exact=73/73`、`tolerance=74/74`、`failures=0`；ArviZ bulk ESS/mean MCSE 仅信息性记录；非 Stan/ArviZ 系统级对拍 |
 | 4 | 扩展采样核变体 | 已实现（非对称提议 MH） | 非对称提议接口、密度比接受率与具体非对称随机游走提议；固定配置四后端 golden 回归；非任意提议收敛证明 |
 | 5 | 最小 Wasm 沙箱执行接口原型 | 已实现原型 | `sandbox` 配置/能力/配额声明、`SBX1` / `AUD1`、可替换 `SandboxBackend`、确定性顺序降级后端；非真实隔离或配额强制 |
-| 6 | 整数骨架不变量与验证边界 | 规格已检查，证明未完成 | `.mbtp` + `.mbt` 契约通过 `moon check`，3 个桥接测试通过；缺 Why3/SMT solver，`moon prove` 未成功；`rejection_sample_model` 为 trusted surface |
+| 6 | 整数骨架不变量与验证边界 | 9 个 VC 已证明（Z3 5.1.0） | `.mbtp` + `.mbt` 契约通过 `moon check`，3 个桥接测试通过；E4207 lowering 已修复；直接 `moonc-prove -prove-whyml`（内置 Why3 runtime + Z3 5.1.0）report `valid=9` / `invalid=0` / `unknown=0` / `failure=0`；Windows 上 `moon prove` CLI wrapper 因 `\\?\` 路径规范化报 `harness_error`；4 个 `proof_axiomatized: true` trusted surface；真实输出见 `docs/proof-output.json` |
 | 7 | 四后端测试持续全绿、补测试并同步文档 | 已实现 | 测试总数 70；`wasm` / `wasm-gc` / `js` / `native` 四后端基线 70 passed / 0 failed；GitHub Actions `stable-check` 已实际成功；README/边界文档已同步 |
 
 ## 2. 逐项证据
@@ -69,7 +69,7 @@
 ### 2.3 外部参考实现对拍
 
 - **实现文件**
-  - `tools/gen_reference.py`：生成固定 JSON fixture 与测试用嵌入快照；必需路径只依赖 Python 标准库，NumPy / SciPy / ArviZ 在运行时检测并如实记录版本与可用性；缺失依赖时降级并标注，不伪造结果。
+  - `tools/gen_reference.py`：生成固定 JSON fixture 与测试用嵌入快照；必需路径只依赖 Python 标准库，SciPy / NumPy / ArviZ 为可选增强路径并在运行时检测、记录版本；当前环境实际使用 SciPy 1.18.1（detmath 参考）与 ArviZ 1.4.0（split R-hat 参考），缺失依赖时降级并标注，不伪造结果。
   - `tools/reference_fixture.json`：当前实际生成的样本 fixture。
   - `parity/parity.mbt`、`parity/parity_test.mbt`、`parity/reference_fixture_data_test.mbt`：MoonBit 侧精确/容差比较、差异报告、缺失 fixture 显式 `skipped`、损坏/不支持 fixture 拒绝。
   - `tools/parity_check/main.mbt`、`tools/parity_check/moon.pkg`：对拍 CLI；`supported_targets = "+native+wasm"`，仅支持 `native` / `wasm` 目标。
@@ -78,7 +78,7 @@
   - MoonBit 测试只读取已提交嵌入快照，不启动 Python 子进程，因此 `wasm` / `wasm-gc` / `js` 均可运行。
 - **运行命令**
   ```powershell
-  # 可选：重新生成 fixture（需要 Python 环境；NumPy/SciPy/ArviZ 可选）
+  # 可选：重新生成 fixture（需要 Python 环境；本机使用 NumPy 2.5.4 / SciPy 1.18.1 / ArviZ 1.4.0）
   python tools/gen_reference.py --output tools/reference_fixture.json
 
   # MoonBit 侧 CLI 对拍（仅 native / wasm 目标支持）
@@ -90,12 +90,12 @@
   moon test --target js --deny-warn
   ```
 - **当前实测结果**
-  - 实际生成环境：Python 3.12.0、NumPy 2.5.4、SciPy 1.18.1、ArviZ 未安装；`diagnostics_backends=stdlib,numpy`。
-  - 实际对拍结果：`status=passed`、`exact=73/73`、`tolerance=52/52`、`failures=0`，`max_abs_error` 约 `4.44e-16`、`max_rel_error` 约 `1.63e-16`。
-  - 覆盖范围：SplitMix64 / xoshiro256** 固定输入与哈希、`uniform_open01` / `next_below(17)`、20 组 `det_exp` / `det_log` / `det_sqrt`、11 个 detmath 特殊值归类、5 个 Chains fixture 的规范字节/链哈希与诊断参考。
+  - 实际生成环境：Python 3.12.0、NumPy 2.5.4、SciPy 1.18.1、ArviZ 1.4.0（`python -m pip install arviz` 安装）；`reference_backends=stdlib,numpy,scipy,arviz`、`diagnostics_backends=stdlib,numpy,arviz`、`detmath_backends=math,numpy,scipy`。
+  - 实际对拍结果：`status=passed`、`exact=73/73`、`tolerance=74/74`、`failures=0`，`max_abs_error=4.440892098500626e-16`、`max_rel_error=1.2985370998879047e-13`。
+  - 覆盖范围：SplitMix64 / xoshiro256** 固定输入与哈希、`uniform_open01` / `next_below(17)`、20 组 `det_exp` / `det_log` / `det_sqrt`（Python math/NumPy/SciPy 参考）、11 个 detmath 特殊值归类、5 个 Chains fixture 的规范字节/链哈希与诊断参考，以及主 fixture 的 ArviZ split R-hat 参考。
   - `parity` 3 项测试通过。
 - **边界与降级**
-  - Python/NumPy 固定 fixture 对拍已完成；**SciPy 未用于内置 split R-hat / Geyer ESS 公式**，`ArviZ` 未安装未运行，未伪造其输出。
+  - 固定 fixture 对拍已完成；SciPy 1.18.1 实际用于 detmath 参考（`scipy.special.expm1`、`scipy.special.xlogy`、`scipy.linalg.sqrtm`），ArviZ 1.4.0 实际用于 `arviz.rhat(..., method="split")` split R-hat 参考；ArviZ bulk ESS/mean MCSE 与项目 Geyer ESS/MCSE 估计器定义不同，仅作信息性记录，不冒充等价公式，未伪造输出。
   - 当前外部对拍仅覆盖固定 fixture，不是 Stan / ArviZ / coda / MCMCChains.jl 等系统级对拍，也不是机器检查证明。
   - 容差是 fixture 中显式声明的跨实现比较阈值，不是形式化误差界；缺失 fixture 返回 `skipped`，损坏 fixture 返回 `invalid`，均不得当作通过。
 
@@ -149,8 +149,8 @@
 
 - **实现文件**
   - `proof/moon.pkg`：`proof_enabled = true`，主包零运行依赖，桥接测试依赖 `chain` / `experiment` / `rng` / `sandbox`。
-  - `proof/integer_spec.mbtp`：`Chains` 索引/偏移边界、序列化维度与 payload 长度、`next_below` 前置/后置条件、`SandboxConfig` 正向约束等谓词、模型函数与引理。
-  - `proof/integer_model.mbt`：带 `proof_require` / `proof_ensure` / `proof_assert` / `proof_invariant` / `proof_axiomatized` / `proof_reasoning` 契约的整数骨架模型。
+  - `proof/integer_spec.mbtp`：`Chains` 索引/偏移边界、序列化维度与 payload 长度、`next_below` 前置/后置条件、`SandboxConfig` 正向约束等谓词、模型函数与引理；`serialized_payload_bytes_post` / `serialized_length_invariant` / `next_below_value_accepted` 已弱化为 lowering 可接受谓词（移除不支持的 Int32→Int64、UInt64 转换与模运算；精确 payload 乘积等式不在求解器契约内）。
+  - `proof/integer_model.mbt`：带 `proof_require` / `proof_ensure` / `proof_assert` / `proof_invariant` / `proof_axiomatized` / `proof_reasoning` 契约的整数骨架模型；`serialized_payload_bytes_model`、`dimensions_positive_loop_model`、`serialized_length_valid_model` 与 `rejection_sample_model` 显式 `proof_axiomatized: true` trusted surface。
   - `proof/integer_model_test.mbt`：固定样例桥接测试。
 - **测试**
   - `proof/integer_model_test.mbt`（3 项）：Chains 偏移与序列化布局、`next_below` 范围、`SandboxConfig` 正向不变量与现有实现一致。
@@ -158,20 +158,26 @@
   ```powershell
   # 规格/契约类型与语法检查（本机已通过）
   moon check --deny-warn
+  moon test -p proof --deny-warn
 
-  # 缺 Why3 + SMT solver 时以下命令会失败，不能当作证明通过
-  moon prove
-  moon prove proof
+  # moon prove CLI（E4207 已消除；本机 Windows harness anomaly mkdir "\\\\?"，report harness_error）
   moon prove proof --output-json
+
+  # 直接调用同一 emit + prove 两步（相对路径、Z3 5.1.0 在 PATH）
+  $moonHome = if ($env:MOON_HOME) { $env:MOON_HOME } else { "$env:USERPROFILE\.moon" }
+  & "$moonHome\bin\moonc-prove.exe" ./proof/integer_model.mbt ./proof/integer_spec.mbtp -whyml-output-path ./_build/verif/proof/pkg_6_hp0200_28_moonbit_x2dmcmc_x2dcertified_5_proof.mlw -emit-only -pkg hp0200/moonbit-mcmc-certified/proof -pkg-type library -i "$moonHome/lib/core/_build/wasm/release/bundle/builtin/builtin.mi:moonbitlang/core/builtin" -i "$moonHome/lib/core/_build/wasm/release/bundle/prelude/prelude.mi:prelude" -pkg-sources hp0200/moonbit-mcmc-certified/proof:./proof -workspace-path . -all-pkgs ./_build/wasm/debug/prove/all_pkgs.json
+  & "$moonHome\bin\moonc-prove.exe" -prove-whyml ./_build/verif/proof/pkg_6_hp0200_28_moonbit_x2dmcmc_x2dcertified_5_proof.mlw -proof-report-output-path ./_build/verif/proof/proof.proof.json -why3-config ./_build/verif/why3.conf -why3-loadpath "$moonHome\lib\prelude_proof"
   ```
 - **当前实测结果**
   - `.mbtp` 与 `.mbt` 契约通过 `moon check --deny-warn`；`proof` 3 项桥接测试通过，整体基线 70 passed / 0 failed。
-  - 本机缺少 Why3 与 Z3/CVC5/Alt-Ergo，`moon prove proof` 实际以退出码 `-1` 失败（报错搜索 `alt-ergo`、`cvc5`、`z3` 未找到）；仓库不包含任何已求解证明产物。
+  - E4207 lowering 错误已修复：为 3 个含 lowering 不支持构造的模型函数添加 `proof_axiomatized: true` + `proof_reasoning`，并弱化 3 个 logic 谓词；`moon prove proof --output-json` 现在 stdout 为空（`contains_e4207=false`），`.mlw`/`.mi` 正常生成。
+  - 已通过 winget 安装 Microsoft.Z3 `5.1.0`；`moon prove proof --output-json` 在本机 Windows 退出码 `1`，stderr `anomaly: Unix.Unix_error(Unix.EINVAL, "mkdir", "\\\\?")`，report `{"result":"harness_error",...}`（moon CLI 将路径规范化为 `\\?\` 的 Windows harness 缺陷，发生在调用求解器之前，不是证明失败）。
+  - 直接调用 `moonc-prove -emit-only`（退出 0）与 `moonc-prove -prove-whyml`（退出 0，Z3 5.1.0 在 PATH、`_build/verif/why3.conf` 配置 Z3）得到 report `result=success`、`valid=9`、`invalid=0`、`timeout=0`、`oom=0`、`step_limit=0`、`unknown=0`、`failure=0`；9 个已证明目标为 `chain_offset_nonnegative'vc`、`chain_offset_below_total'vc`、`next_below_result_range_lemma'vc`、`chain_offset_model'vc`、`serialized_dimensions_valid_model'vc`、`next_below_range_model'vc`、`sandbox_dimension_valid_model'vc`、`sandbox_quota_valid_model'vc`、`sandbox_config_valid_model'vc`。
+  - Negative control：将 `why3.conf` 中 Z3 路径改为不存在路径后退出 1，report `proof_failure`、`failure=39`，首条失败为 `Failure(no prover available)`；确认成功运行实际调用了 Z3 5.1.0。所有命令、stdout/stderr、report 与目标列表真实保存在 `docs/proof-output.json`；仓库不提交 `.mlw`/Why3 session 构建产物。
 - **边界与未完成项**
-  - **`.mbtp` 仅通过 `moon check`，未成功运行 `moon prove`**；所有引理、`proof_require` / `proof_ensure`、`proof_assert` 与循环 `proof_invariant` 义务仍待求解器证明。
-  - `rejection_sample_model` 显式标记 `proof_axiomatized: true` 作为 trusted surface。
+  - 9 个可 lowering 验证条件已由 Z3 5.1.0 经 `moonc-prove -prove-whyml` 证明通过（`unknown=0`、`invalid=0`、`failure=0`）；`moon prove` CLI 在 Windows 上仍需规避/修复 harness 的 `\\?\` 路径异常。
+  - Trusted surface（4 个，`proof_axiomatized: true`，未声称已证明）：`rejection_sample_model`、`serialized_payload_bytes_model`、`dimensions_positive_loop_model`、`serialized_length_valid_model`。后三者因 lowering 不支持 Int32→Int64 转换 / `FixedArray::from_array` 改为 trusted surface；`serialized_payload_bytes_post`、`serialized_length_invariant`、`next_below_value_accepted` 的弱化谓词不含精确 payload 乘积等式与 UInt64 模下界，这些精确语义仅由固定样例桥接测试覆盖。
   - 当前整数模型不建模运行时机器整数溢出、IEEE-754 浮点、区间包含、统计诊断、混合精度或沙箱隔离/配额强制；模型与运行时实现仅由固定样例桥接，不构成精化证明。
-  - 安装 Why3（推荐 `1.7.2`）与 Z3/CVC5/Alt-Ergo 至少之一后再手动运行证明命令，并审查输出。
 
 ### 2.7 四后端测试、测试数增长与文档同步
 
@@ -198,8 +204,8 @@
   ```
 - **当前实测结果**
   - 仓库当前 `v0.2.1` 基线记录：`moon fmt --check`、`moon check --deny-warn` 通过；`wasm` / `wasm-gc` / `js` / `native` 四后端均 **70 passed / 0 failed**（Windows x64 + MSVC `14.44.35207`，`scripts/verify.ps1` 通过）。
-  - GitHub Actions `stable-check` 在当前 `main`（`50d29c1`）实际运行成功（3 OS × 4 后端矩阵）。
-  - `README.md` 与 `README.mbt.md` 字节一致；文档导航已包含本文件与 [DEVELOPMENT_RETROSPECTIVE.md](DEVELOPMENT_RETROSPECTIVE.md)，并注明 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需手动安装 Why3 + SMT solver。
+  - GitHub Actions `stable-check` 已在当前主线实际运行成功（3 OS × 4 后端矩阵；历史验证基线提交 `50d29c1`，最近 main 验证运行 `51935087581`）。
+  - `README.md` 与 `README.mbt.md` 字节一致；文档导航已包含本文件与 [DEVELOPMENT_RETROSPECTIVE.md](DEVELOPMENT_RETROSPECTIVE.md)，并注明 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需外部 SMT solver（`moonc` 内置 Why3 runtime）。
 - **手动验证说明**
   - native 测试与 `pwsh -File .\scripts\verify.ps1` 保留给维护者在具备 MSVC 的 Windows 环境手动执行；本轮文档补充不修改业务代码、测试断言或 CI，不伪造新的 native 运行结果。
 
@@ -207,13 +213,13 @@
 
 | 领域 | 已完成/可复核证据 | 降级、原型或未完成边界 |
 | --- | --- | --- |
-| 外部参考对拍 | Python/NumPy 固定 fixture 通过 `exact=73/73`、`tolerance=52/52`、`failures=0` | **SciPy 未用于内置 split R-hat / Geyer ESS 公式；ArviZ 未安装未运行**；未做 Stan / coda / MCMCChains.jl 系统级对拍 |
-| 形式化验证 | `.mbtp` 与契约通过 `moon check`；3 个桥接测试通过；trusted surface 显式标注 | **缺 Why3/SMT solver，`moon prove` 未成功**；无已求解证明产物；浮点/区间/统计/沙箱隔离不在模型内 |
+| 外部参考对拍 | Python/NumPy/SciPy 固定 fixture 与 ArviZ split R-hat 通过 `exact=73/73`、`tolerance=74/74`、`failures=0` | **ArviZ bulk ESS/mean MCSE 因估计器定义不同仅信息性记录；未做 Stan / coda / MCMCChains.jl 系统级对拍** |
+| 形式化验证 | `.mbtp` 与契约通过 `moon check`；3 个桥接测试通过；E4207 已修复；Z3 5.1.0 经 `moonc-prove -prove-whyml` 证明 9 个 VC（`valid=9`、`unknown=0`、`invalid=0`、`failure=0`）；negative control 无 Z3 时 `failure=39`；4 个 `proof_axiomatized` trusted surface；真实输出见 `docs/proof-output.json` | **`moon prove` CLI 在 Windows 上因 `\\?\` 路径规范化报 `harness_error`**（非证明失败，直接两步可证）；精确 payload 乘积等式已弱化、仅桥接测试覆盖；浮点/区间/统计/沙箱隔离不在模型内 |
 | 沙箱 | 配置/审计规范文本、显式错误、可替换后端钩子、与直接调用逐位一致 | **仅接口原型**；无真实 Wasm 宿主、无操作系统级隔离、无配额/权限强制、无签名审计 |
 | 混合精度 | 固定 6 配置套件、`MPX1`、golden 哈希与精度差异可观测 | **软件模拟**，不是硬件 f16/f32 认证；覆盖关系不代表统计收敛 |
 | 性能基准 | `bench/` 复用固定套件输出确定性字段与参考耗时 | **计时仅参考**，受机器/后端/负载影响，不写入测试断言 |
 | 诊断与证书 | 点估计、三态工程区间证书、保守 ESS 与 golden 回归 | 启发式阈值/工程区间，**不是统计收敛证明或机器检查证明** |
-| CLI 目标限制 | `parity` 包测试读取嵌入快照可在 `wasm` / `wasm-gc` / `js` 运行 | `tools/parity_check` 仅支持 `native` / `wasm`；`moon prove` 需手动安装 Why3 + Z3/CVC5/Alt-Ergo |
+| CLI 目标限制 | `parity` 包测试读取嵌入快照可在 `wasm` / `wasm-gc` / `js` 运行；`moon test -p sandbox/proof --deny-warn` 可作最小检查 | `tools/parity_check` 仅支持 `native` / `wasm`；`moon prove` 需外部 SMT solver（`moonc` 内置 Why3 runtime；Z3 5.1.0 已安装；Windows CLI wrapper 当前有 `\\?\` harness 异常，直接 `moonc-prove -prove-whyml` 两步可完成证明） |
 
 ## 4. 复现命令速查
 
@@ -245,8 +251,7 @@ moon test --target native --deny-warn
 pwsh -File .\scripts\verify.ps1
 moon run --release --target native bench
 
-# 安装 Why3 + SMT solver（Z3/CVC5/Alt-Ergo 至少之一）后手动运行
-moon prove
-moon prove proof
+# 已安装 Z3 5.1.0；moonc 内置 Why3 runtime。真实运行结果见 docs/proof-output.json
+# E4207 已消除；Windows 上 moon prove wrapper 报 harness anomaly（mkdir "\\\\?"），直接 moonc-prove 两步得到 valid=9
 moon prove proof --output-json
 ```

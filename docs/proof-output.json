@@ -1,0 +1,76 @@
+{
+  "schema": 2,
+  "environment": {
+    "moon_version": "moon 0.1.20261207 (454d7df 2026-12-07) ~\\.moon\\bin\\moon.exe\nmoonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~\\.moon\\bin\\moonc.exe\nmoonrun 0.1.20261207 (454d7df 2026-12-07) ~\\.moon\\bin\\moonrun.exe\n",
+    "z3_version": "Z3 version 5.1.0 - 64 bit",
+    "z3_path": "C:\\Users\\hp\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Microsoft.Z3_Microsoft.Winget.Source_8wekyb3d8bbwe\\z3-5.1.0-x64-win\\bin\\z3.exe",
+    "why3": "bundled with moonc toolchain (moonc-prove); no external why3 executable on PATH"
+  },
+  "moon_prove": {
+    "command": "moon prove proof --output-json",
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "anomaly: Unix.Unix_error(Unix.EINVAL, \"mkdir\", \"\\\\\\\\?\")\r\n",
+    "contains_e4207": false,
+    "report": {
+      "result": "harness_error",
+      "message": "anomaly: Unix.Unix_error(Unix.EINVAL, \"mkdir\", \"\\\\\\\\?\")"
+    },
+    "lowering": "proof lowering succeeds; no E4207 diagnostics; .mlw and .mi are emitted",
+    "note": "On this Windows host the moon CLI wrapper fails in the solver harness before invoking the solver: moon canonicalizes the .mlw input to a \\\\?\\ extended-length path, which the bundled Why3 runtime rejects with mkdir EINVAL on \"\\\\\\\\?\"."
+  },
+  "direct_whyml_proof": {
+    "note": "Same lowering and solver steps invoked directly with relative paths; Z3 5.1.0 (winget) is on PATH and configured in _build/verif/why3.conf.",
+    "emit_command": "C:\\Users\\hp\\.moon\\bin\\moonc-prove.exe ./proof/integer_model.mbt ./proof/integer_spec.mbtp -whyml-output-path ./_build/verif/proof/pkg_6_hp0200_28_moonbit_x2dmcmc_x2dcertified_5_proof.mlw -emit-only -pkg hp0200/moonbit-mcmc-certified/proof -pkg-type library -i C:\\Users\\hp\\.moon/lib/core/_build/wasm/release/bundle/builtin/builtin.mi:moonbitlang/core/builtin -i C:\\Users\\hp\\.moon/lib/core/_build/wasm/release/bundle/prelude/prelude.mi:prelude -pkg-sources hp0200/moonbit-mcmc-certified/proof:./proof -workspace-path . -all-pkgs ./_build/wasm/debug/prove/all_pkgs.json",
+    "emit_exit_code": 0,
+    "emit_stdout": "",
+    "emit_stderr": "",
+    "prove_command": "C:\\Users\\hp\\.moon\\bin\\moonc-prove.exe -prove-whyml ./_build/verif/proof/pkg_6_hp0200_28_moonbit_x2dmcmc_x2dcertified_5_proof.mlw -proof-report-output-path ./_build/verif/proof/proof.proof.json -why3-config ./_build/verif/why3.conf -why3-loadpath C:\\Users\\hp\\.moon\\lib\\prelude_proof",
+    "prove_exit_code": 0,
+    "prove_stdout": "",
+    "prove_stderr": "",
+    "report": {
+      "result": "success",
+      "summary": {
+        "valid": 9,
+        "invalid": 0,
+        "timeout": 0,
+        "oom": 0,
+        "step_limit": 0,
+        "unknown": 0,
+        "failure": 0
+      },
+      "failures": [],
+      "slow_goals": []
+    },
+    "proved_goals": [
+      "chain_offset_model'vc",
+      "next_below_range_model'vc",
+      "chain_offset_below_total'vc",
+      "chain_offset_nonnegative'vc",
+      "sandbox_quota_valid_model'vc",
+      "sandbox_config_valid_model'vc",
+      "next_below_result_range_lemma'vc",
+      "sandbox_dimension_valid_model'vc",
+      "serialized_dimensions_valid_model'vc"
+    ]
+  },
+  "negative_control_without_z3": {
+    "note": "Same cached .mlw proved with a copy of why3.conf pointing Z3 at a nonexistent path; failure confirms Z3 5.1.0 was actually invoked in the successful run.",
+    "exit_code": 1,
+    "summary": {
+      "valid": 0,
+      "invalid": 0,
+      "timeout": 0,
+      "oom": 0,
+      "step_limit": 0,
+      "unknown": 0,
+      "failure": 39
+    },
+    "first_failure": {
+      "goal": "chain_offset_nonnegative'vc",
+      "explanation": "postcondition",
+      "result": "Failure\n(no prover available)"
+    }
+  }
+}

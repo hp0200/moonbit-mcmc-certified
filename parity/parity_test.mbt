@@ -1,6 +1,7 @@
 ///|
 test "reference parity fixture passes" {
-  let report = @parity.evaluate_fixture(reference_fixture_text())
+  let fixture_text = reference_fixture_text()
+  let report = @parity.evaluate_fixture(fixture_text)
   if !report.is_passed() {
     println(report.summary())
   }
@@ -10,6 +11,9 @@ test "reference parity fixture passes" {
   assert_eq(report.exact_passed(), report.exact_total())
   assert_eq(report.tolerance_passed(), report.tolerance_total())
   assert_eq(report.failures().length(), 0)
+  assert_true(fixture_text.contains("\"reference_scipy\""))
+  assert_true(fixture_text.contains("\"reference_arviz\""))
+  assert_true(report.tolerance_total() > 52)
 }
 
 ///|

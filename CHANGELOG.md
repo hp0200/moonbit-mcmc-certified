@@ -14,6 +14,7 @@
 - **整数骨架形式化验证规格（PR-06 / Issue #11）**：新增 `proof/` 包（`proof_enabled = true`）、`integer_spec.mbtp`、带 `proof_*` 契约的整数模型与 3 个桥接测试；`moon check --deny-warn` 通过类型/语法检查，`rejection_sample_model` 显式标记 `proof_axiomatized: true` trusted surface。
 - **文档与发布收尾（PR-07 / Issue #13）**：README 增加 CI 与 mooncakes 徽章及元信息行，同步 proof 模块、测试数 70 与边界口径；新增本 `CHANGELOG.md`；版本号统一为 `0.2.0`；`.gitignore` 去除重复 `target` 项并加入 `.openseek/`。
 - **性能基准与发布说明（0.2.0 基线补充）**：新增 `bench/` 跨后端混合精度基准入口（复用 `experiment` 固定 6 配置套件）、`docs/BENCHMARK.md` 参考计时与边界说明、`docs/RELEASE_NOTES.md`；README 补充性能基准章节与运行命令；版本号保持 `0.2.0`，未改公开 API、chain 格式、既有 golden 哈希或 CI 工作流。
+- **文档、开发复盘与证据映射补充（Issue #16）**：新增 `docs/DEVELOPMENT_RETROSPECTIVE.md` 与 `docs/ACCEPTANCE_EVIDENCE.md`；README 文档导航加入两份新文档并注明 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需手动安装 Why3 + Z3/CVC5/Alt-Ergo；修正 `docs/architecture.md` 混合精度外部对拍措辞与 `docs/verification-boundary.md` CI 状态说明；确认本地 `v0.2.0` tag 可见并清理远端残留旧分支。版本号保持 `0.2.0`，未改业务代码、公开 API、chain 序列化格式、既有 golden 哈希或 CI 工作流。
 
 ### 验证与测试
 

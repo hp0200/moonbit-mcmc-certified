@@ -42,7 +42,7 @@ moon run --release --target wasm bench -- 50
 
 ## 参考耗时
 
-以下为本次在 Windows x64 + MSVC `14.44.35207` + MoonBit `0.1.20261207` 下的真实运行输出摘要。`elapsed_ms` 是每个配置重复 20 次调用 `run_mixed_precision_record` 的总墙钟耗时（`env.now()` 毫秒粒度，包含采样、诊断、证书与记录构建，不包含进程启动与编译时间）。
+以下为本次在 Windows x64 + MSVC `14.44.35207` + MoonBit `0.1.20261207`（历史环境：benchmark 记录生成时的工具链，计时数据未在新工具链上重跑）下的真实运行输出摘要。`elapsed_ms` 是每个配置重复 20 次调用 `run_mixed_precision_record` 的总墙钟耗时（`env.now()` 毫秒粒度，包含采样、诊断、证书与记录构建，不包含进程启动与编译时间）。
 
 | 模型 | 精度 | wasm (ms) | wasm-gc (ms) | js (ms) |
 | --- | --- | ---: | ---: | ---: |

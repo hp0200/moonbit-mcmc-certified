@@ -22,7 +22,7 @@
 
 - OS：Windows 11（NT 10.0.26200.0），x64
 - Shell：PowerShell 7
-- MoonBit：`0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）
+- MoonBit：`0.1.20261218`（`moonc v1.0.0-rc3+59b6157b9`）
 - C 工具链：MSVC `14.44.35207` + Windows SDK `10.0.26100.0`
 - Git：`2.56.0`
 - Python：3.12.0；NumPy 2.5.4；SciPy 1.18.1；ArviZ 1.4.0（通过 pip 安装）
@@ -119,6 +119,7 @@
 - Trusted surface（`proof_axiomatized: true`，未声称已证明，共 4 个函数）：`rejection_sample_model`（UInt64 模运算/转换与拒绝采样循环语义）、`serialized_payload_bytes_model` 与 `serialized_length_valid_model`（当前 lowering 不支持 Int32→Int64 转换）、`dimensions_positive_loop_model`（当前 lowering 不支持 `FixedArray::from_array`）。
 - E4207 修复记录：此前 `moon prove proof --output-json` 产生 20 条 E4207 lowering 诊断；本次通过为上述 3 个函数添加 `proof_axiomatized: true` + `proof_reasoning`，并将 `serialized_payload_bytes_post` / `serialized_length_invariant` / `next_below_value_accepted` 弱化为 lowering 可接受的谓词后，E4207 全部消除（当前 `moon prove` stdout 为空、无任何 4207 诊断），`.mlw`/`.mi` 正常生成。精确的 payload 乘积等式与循环实现仅在桥接测试固定样例上验证，不再是求解器契约的一部分。
 - 本机 `moon prove` 实际状态：已通过 winget 安装 Microsoft.Z3 `5.1.0`（`z3 --version` 输出 `Z3 version 5.1.0 - 64 bit`）；`moonc` 内置 Why3 runtime（PATH 中无外部 `why3.exe`）。将 Z3 `bin` 目录加入 PATH 后运行 `moon prove proof --output-json` 退出码为 `1`，stdout 为空，stderr 为 `anomaly: Unix.Unix_error(Unix.EINVAL, "mkdir", "\\\\?")`，report 为 `{"result":"harness_error",...}`：这是 `moon` CLI 在 Windows 上将 `.mlw` 路径规范化为 `\\?\` 扩展长度路径后由内置 Why3 触发的主机侧 harness 异常，不是 lowering 或证明失败。同一 `.mlw` 用相对路径直接调用 `moonc-prove -prove-whyml` 成功（见上）；把 `why3.conf` 中 Z3 路径改为不存在路径的 negative control 报告 `result=proof_failure`、`failure=39`、首条失败为 `Failure(no prover available)`，确认成功运行确实调用了 Z3 5.1.0。以上命令、退出码、stdout/stderr、report 与已证明目标列表的真实记录均保存在 `docs/proof-output.json`。
+- 历史环境说明：`docs/proof-output.json` 的 `environment.moon_version` 记录的 `moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d` 是该证明证据生成时的历史工具链；当前验证环境已升级为 `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`，历史记录保持原样不改写。
 - 手动复现命令（新开 PowerShell 让 winget 更新后的 PATH 生效，或显式把 Z3 `bin` 目录加入 PATH）：
 
 ```powershell
@@ -158,7 +159,7 @@ $moonHome = if ($env:MOON_HOME) { $env:MOON_HOME } else { "$env:USERPROFILE\.moo
 
 ### 3.3 跨后端 bit-exact 的边界
 
-- 当前实测环境为 Windows x64 + MSVC `14.44.35207` + MoonBit `0.1.20261207` 的四个后端；Linux / macOS native 及其他编译器版本依赖 CI 验证。
+- 当前实测环境为 Windows x64 + MSVC `14.44.35207` + MoonBit `0.1.20261218`（`moonc v1.0.0-rc3+59b6157b9`）的四个后端；Linux / macOS native 及其他编译器版本依赖 CI 验证。
 - 编译器若启用 FMA 收缩或改变浮点优化假设，可能改变最低位；测试中的 golden 哈希会暴露回归，但这不是对任意工具链的证明。
 - JS 后端的浮点语义依赖宿主引擎对 IEEE-754 double 的实现；未测试所有浏览器/Node 版本。
 - 非对称 MH 新 golden 在 wasm / wasm-gc / js / native 四后端实测一致；Windows MSVC 组合由 `scripts/verify.ps1` 验证。

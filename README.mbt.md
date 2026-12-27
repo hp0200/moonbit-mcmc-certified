@@ -23,7 +23,7 @@
 
 ### 环境要求
 
-- MoonBit `0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）。
+- MoonBit `0.1.20261218`（`moonc v1.0.0-rc3+59b6157b9`；满足官方 `moonc >= 1.0.0-rc3` 要求）。
 - 零外部依赖，仅使用 MoonBit core。
 - Windows 的 `native` 后端需要 MSVC Build Tools 与 Windows SDK；仓库提供 `scripts/env.ps1` 自动定位并激活 MSVC 环境。`wasm`、`wasm-gc`、`js` 后端不需要 C 编译器。
 
@@ -293,7 +293,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 
 ### 跨后端测试结果
 
-以下结果来自本机实际运行（Windows x64 + MSVC `14.44.35207`，MoonBit `0.1.20261207`）：
+以下结果来自本机实际运行（Windows x64 + MSVC `14.44.35207`，MoonBit `0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`）：
 
 | 后端 | 命令 | 结果 | 说明 |
 | --- | --- | --- | --- |
@@ -328,7 +328,7 @@ wasm / wasm-gc / js / native 四后端各 **70 passed / 0 failed**；`moon fmt -
 本地实测环境：
 
 - OS：Windows 11（NT 10.0.26200.0），x64。
-- 工具链：MoonBit `0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）。
+- 工具链：MoonBit `0.1.20261218`（`moonc v1.0.0-rc3+59b6157b9`）。
 - C 编译器：MSVC `14.44.35207`，Windows SDK `10.0.26100.0`，`cl.exe` `19.44.35230`。
 - Python：3.12.0；NumPy 2.5.4；SciPy 1.18.1；ArviZ 1.4.0（pip 安装）；Z3 5.1.0（winget 安装）；opam 2.6.1（winget 安装，当前 MoonBit 使用内置 Why3 runtime）。
 

@@ -181,7 +181,7 @@ $moonHome = if ($env:MOON_HOME) { $env:MOON_HOME } else { "$env:USERPROFILE\.moo
 - `sandbox` 包仅为最小 Wasm/Agent 沙箱执行接口原型与确定性内存/顺序降级后端（`InProcessBackend`）；`SandboxQuota` / `SandboxCapabilities` 字段仅作为声明元数据记录并序列化，当前不强制资源上限、文件系统/网络或模块权限限制。
 - 当前不启动真实 Wasm 组件/宿主运行时，不提供操作系统级安全隔离；`InProcessBackend` 仅路由 `Gaussian2DMH` + `PrecisionF64` 到既有 `run_gaussian_mh` / `diagnose_certified`，`sim_f32` / `sim_f16` 显式返回 `unsupported_precision`。不得将接口原型或审计日志视为安全隔离或配额强制的证明。
 - `SBX1` 配置与 `AUD1` 审计日志是确定性规范文本 + FNV-1a 64 位指纹，不含认证加密或签名字段；损坏或不一致文本解析返回 `None`。
-- GitHub Actions 工作流已配置四后端矩阵，且 `stable-check` 已在当前仓库的 GitHub Actions 上实际运行成功（3 OS × 4 后端 12 个矩阵项通过；历史验证基线提交 `50d29c1`，最近 main 验证运行 `51935087581`）；后续改动仍以实际 CI 运行结果为准。本机 native 与 `scripts/verify.ps1` 的手动复现命令保留在下方第 4 节，适用范围仍限当前已验证环境。
+- GitHub Actions 工作流已配置四后端矩阵，且 `stable-check` 已在当前仓库的 GitHub Actions 上实际运行成功（3 OS × 4 后端 12 个矩阵项通过；历史验证基线提交 `50d29c1`，v0.2.2 发布前最新 main 验证运行 `51953398876`）；后续改动仍以实际 CI 运行结果为准。本机 native 与 `scripts/verify.ps1` 的手动复现命令保留在下方第 4 节，适用范围仍限当前已验证环境。
 
 ### 3.7 外部参考对拍边界
 

@@ -27,6 +27,16 @@
 - 零外部依赖，仅使用 MoonBit core。
 - Windows 的 `native` 后端需要 MSVC Build Tools 与 Windows SDK；仓库提供 `scripts/env.ps1` 自动定位并激活 MSVC 环境。`wasm`、`wasm-gc`、`js` 后端不需要 C 编译器。
 
+### 安装
+
+在已有 MoonBit 模块中作为依赖添加（版本与 mooncakes 最新发布一致）：
+
+```powershell
+moon add hp0200/moonbit-mcmc-certified@0.2.2
+```
+
+也可以直接使用本仓库源码运行下方示例与测试。
+
 ### 运行端到端演示
 
 ```powershell
@@ -351,7 +361,7 @@ wasm / wasm-gc / js / native 四后端各 **70 passed / 0 failed**；`moon fmt -
 | --- | --- | --- | --- |
 | `stable-check` / `verify (<os>, <backend>)` | `ubuntu-latest`、`macos-latest`、`windows-latest` × `wasm`、`wasm-gc`、`js`、`native`，共 12 个矩阵项；每项运行 `moon fmt --check`、`moon check --deny-warn`、`moon test --target <backend> --deny-warn` | `moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100`；Windows native 使用 `ilammy/msvc-dev-cmd@v1` 并检查 `where cl`；Linux native 安装 `build-essential` 并检查 `cc --version`；macOS native 检查本地 C 编译器 | `continue-on-error: false`，任一步骤非零退出即该矩阵项失败；`fail-fast: false` 仅避免一个矩阵项失败时取消其余项 |
 
-GitHub Actions `stable-check` 已在当前仓库实际运行成功（3 OS × 4 后端 12 个矩阵项通过；历史验证基线提交 `50d29c1`，最近 main 验证运行 `51935087581`）；后续改动仍以实际 CI 运行结果为准。
+GitHub Actions `stable-check` 已在当前仓库实际运行成功（3 OS × 4 后端 12 个矩阵项通过；历史验证基线提交 `50d29c1`，v0.2.2 发布前最新 main 验证运行 `51953398876`）；后续改动仍以实际 CI 运行结果为准。
 
 ### 本地复现命令（PowerShell）
 

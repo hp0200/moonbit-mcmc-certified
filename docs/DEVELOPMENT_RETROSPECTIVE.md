@@ -118,7 +118,7 @@
 ### 2.12 跨后端 golden、CI 矩阵与基准边界
 
 - `experiment` 的 2D Gaussian MH、2D Ising Gibbs 与非对称 MH 固定配置，`diag` 的证书固定配置，以及混合精度 6 配置套件均在测试中硬编码链/诊断/证书哈希，并在 `wasm`、`wasm-gc`、`js`、`native` 四后端基线中验证一致。
-- `.github/workflows/stable_check.yml` 配置 `ubuntu-latest`、`macos-latest`、`windows-latest` × 四后端矩阵；GitHub Actions `stable-check` 已在当前主线实际运行成功（历史验证基线提交 `50d29c1`，最近 main 验证运行 `51935087581`）。Windows 本机 native 与 `scripts/verify.ps1` 保留手动复现命令。
+- `.github/workflows/stable_check.yml` 配置 `ubuntu-latest`、`macos-latest`、`windows-latest` × 四后端矩阵；GitHub Actions `stable-check` 已在当前主线实际运行成功（历史验证基线提交 `50d29c1`，v0.2.2 发布前最新 main 验证运行 `51953398876`）。Windows 本机 native 与 `scripts/verify.ps1` 保留手动复现命令。
 - `bench/` 复用混合精度 6 配置套件，额外记录 `env.now()` 墙钟耗时。计时受机器、后端、编译选项、缓存与负载影响，只作参考样本，不写入单元测试断言，也不代表生产性能或统计收敛保证。
 - 相关文件：`.github/workflows/stable_check.yml`、`scripts/env.ps1`、`scripts/verify.ps1`、`bench/main.mbt`、[BENCHMARK.md](BENCHMARK.md)。
 

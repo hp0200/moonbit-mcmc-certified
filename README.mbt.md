@@ -23,9 +23,19 @@
 
 ### 环境要求
 
-- MoonBit `0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）。
+- MoonBit `0.1.20261218`（`moonc v1.0.0-rc3+59b6157b9`；满足官方 `moonc >= 1.0.0-rc3` 要求）。
 - 零外部依赖，仅使用 MoonBit core。
 - Windows 的 `native` 后端需要 MSVC Build Tools 与 Windows SDK；仓库提供 `scripts/env.ps1` 自动定位并激活 MSVC 环境。`wasm`、`wasm-gc`、`js` 后端不需要 C 编译器。
+
+### 安装
+
+在已有 MoonBit 模块中作为依赖添加（版本与 mooncakes 最新发布一致）：
+
+```powershell
+moon add hp0200/moonbit-mcmc-certified@0.2.2
+```
+
+也可以直接使用本仓库源码运行下方示例与测试。
 
 ### 运行端到端演示
 
@@ -283,7 +293,7 @@ M0 已覆盖：确定性 RNG、确定性数学原语与工程误差区间、链�
 
 ### 跨后端测试结果
 
-以下结果来自本机实际运行（Windows x64 + MSVC `14.44.35207`，MoonBit `0.1.20261207`）：
+以下结果来自本机实际运行（Windows x64 + MSVC `14.44.35207`，MoonBit `0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`）：
 
 | 后端 | 命令 | 结果 | 说明 |
 | --- | --- | --- | --- |
@@ -318,7 +328,7 @@ wasm / wasm-gc / js / native 四后端各 **70 passed / 0 failed**；`moon fmt -
 本地实测环境：
 
 - OS：Windows 11（NT 10.0.26200.0），x64。
-- 工具链：MoonBit `0.1.20261207`（`moonc v1.0.0-rc2+ca74ebe6d`）。
+- 工具链：MoonBit `0.1.20261218`（`moonc v1.0.0-rc3+59b6157b9`）。
 - C 编译器：MSVC `14.44.35207`，Windows SDK `10.0.26100.0`，`cl.exe` `19.44.35230`。
 - Python：3.12.0；NumPy 2.5.4；SciPy 1.18.1；ArviZ 1.4.0（pip 安装）；Z3 5.1.0（winget 安装）；opam 2.6.1（winget 安装，当前 MoonBit 使用内置 Why3 runtime）。
 
@@ -351,7 +361,7 @@ wasm / wasm-gc / js / native 四后端各 **70 passed / 0 failed**；`moon fmt -
 | --- | --- | --- | --- |
 | `stable-check` / `verify (<os>, <backend>)` | `ubuntu-latest`、`macos-latest`、`windows-latest` × `wasm`、`wasm-gc`、`js`、`native`，共 12 个矩阵项；每项运行 `moon fmt --check`、`moon check --deny-warn`、`moon test --target <backend> --deny-warn` | `moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100`；Windows native 使用 `ilammy/msvc-dev-cmd@v1` 并检查 `where cl`；Linux native 安装 `build-essential` 并检查 `cc --version`；macOS native 检查本地 C 编译器 | `continue-on-error: false`，任一步骤非零退出即该矩阵项失败；`fail-fast: false` 仅避免一个矩阵项失败时取消其余项 |
 
-GitHub Actions `stable-check` 已在当前仓库实际运行成功（3 OS × 4 后端 12 个矩阵项通过；历史验证基线提交 `50d29c1`，最近 main 验证运行 `51935087581`）；后续改动仍以实际 CI 运行结果为准。
+GitHub Actions `stable-check` 已在当前仓库实际运行成功（3 OS × 4 后端 12 个矩阵项通过；历史验证基线提交 `50d29c1`，v0.2.2 发布前最新 main 验证运行 `51953398876`）；后续改动仍以实际 CI 运行结果为准。
 
 ### 本地复现命令（PowerShell）
 

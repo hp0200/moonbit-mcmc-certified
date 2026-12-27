@@ -204,7 +204,7 @@
   ```
 - **当前实测结果**
   - 仓库当前 `v0.2.2` 基线记录：`moon fmt --check`、`moon check --deny-warn` 通过；`wasm` / `wasm-gc` / `js` / `native` 四后端均 **70 passed / 0 failed**（Windows x64 + MSVC `14.44.35207`，`scripts/verify.ps1` 通过）。
-  - GitHub Actions `stable-check` 已在当前主线实际运行成功（3 OS × 4 后端矩阵；历史验证基线提交 `50d29c1`，最近 main 验证运行 `51935087581`）。
+  - GitHub Actions `stable-check` 已在当前主线实际运行成功（3 OS × 4 后端矩阵；历史验证基线提交 `50d29c1`，v0.2.2 发布前最新 main 验证运行 `51953398876`）。
   - `README.md` 与 `README.mbt.md` 字节一致；文档导航已包含本文件与 [DEVELOPMENT_RETROSPECTIVE.md](DEVELOPMENT_RETROSPECTIVE.md)，并注明 `tools/parity_check` 仅支持 `native` / `wasm`、`moon prove` 需外部 SMT solver（`moonc` 内置 Why3 runtime）。
 - **手动验证说明**
   - native 测试与 `pwsh -File .\scripts\verify.ps1` 保留给维护者在具备 MSVC 的 Windows 环境手动执行；本轮文档补充不修改业务代码、测试断言或 CI，不伪造新的 native 运行结果。
